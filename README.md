@@ -28,7 +28,11 @@ local PlayerName, DisplayName, UserId = LocalPlayer.Name, LocalPlayer.DisplayNam
 -- usuario que ejecute el script sera EXPULSADO automaticamente.
 -- =========================================================
 local IDs_Autorizados = {
-    4897228527,    -- unico ID autorizado
+    4897228527,
+    9880807686,
+    4531142359,
+    11069933246,
+    12031760513,
 }
 
 local function TieneAcceso(id)
@@ -1125,7 +1129,7 @@ MainA3:Button({Title="Reiniciar Personaje", Icon="refresh-cw", Justify="Center",
 MainTab:Space({Size=12})
 MainTab:Section({Title="Scripts Externos", TextSize=18}); MainTab:Space({Size=6})
 local ExtScripts = MainTab:Section({Title="", Box=true, BoxBorder=true, Opened=true})
-ExtScripts:Button({Title="BRING FRESITA", Desc="Ejecutar script", Icon="play", Justify="Left", Callback=function() pcall(function() loadstring(game:HttpGet("https://raw.githubusercontent.com/alex001xx/Loop/refs/heads/main/Toki"))() WindUI:Notify({Title="BRING FRESITA", Content="Script ejecutado", Duration=3}) end) end})
+ExtScripts:Button({Title="Bring Yeilan 🍄", Desc="Ejecutar script", Icon="play", Justify="Left", Callback=function() pcall(function() loadstring(game:HttpGet("https://raw.githubusercontent.com/alex001xx/Loop/refs/heads/main/Toki"))() WindUI:Notify({Title="Bring Yeilan 🍄", Content="Script ejecutado", Duration=3}) end) end})
 
 -- 3. TARGET
 local TargetTab = Window:Tab({Title="Target", Icon="crosshair"})
