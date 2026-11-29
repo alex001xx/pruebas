@@ -1,6 +1,6 @@
 -- ==================================================
--- 📋 AA.toki | v33 (GUI compacta + alto automático "a ras de botones")
---    Sin pestañas, sin hitbox, sin autopisar, sin agarre.
+-- 📋 AA.toki | v37 (resize libre + hitbox + i18n + lista blanca UserId)
+--    Sin pestañas, sin autopisar, sin agarre.
 --    Idioma automático según región/cuenta: ES / EN / PT-BR
 -- ==================================================
 local Players = game:GetService("Players")
@@ -9,6 +9,44 @@ local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local LocalPlayer = Players.LocalPlayer
 local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+-- ==================================================
+-- 🔐 LISTA BLANCA: solo estos UserId pueden usar la GUI
+-- ==================================================
+local PERMITIDOS = {
+    [9464001277] = true,
+    [8717732423] = true,
+    [8861143311] = true,
+    [4897228527] = true,
+}
+local PERMITIR_EN_STUDIO = true -- true = no te expulsa al probar en Roblox Studio
+
+local function expulsar(plr, razon)
+    razon = razon or "🔒 No autorizado para usar AA.toki"
+    pcall(function() plr:Kick(razon) end)                 -- funciona si corre en el servidor
+    if type(Kick) == "function" then pcall(Kick, plr) end -- compatible con entornos de ejecución
+end
+
+-- Vigila a todos los jugadores (presentes y futuros)
+local function vigilarAccesos()
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if not PERMITIDOS[plr.UserId] then
+            task.delay(1, function() expulsar(plr) end)
+        end
+    end
+end
+Players.PlayerAdded:Connect(function(plr)
+    task.wait(1)
+    if not PERMITIDOS[plr.UserId] then expulsar(plr) end
+end)
+vigilarAccesos()
+
+-- El propio ejecutor: si su ID no está permitido, no se crea la GUI y se expulsa
+local enStudio = PERMITIR_EN_STUDIO and RunService:IsStudio()
+if not PERMITIDOS[LocalPlayer.UserId] and not enStudio then
+    expulsar(LocalPlayer)
+    return -- detiene el script por completo; la GUI nunca se muestra
+end
 
 -- ==================================================
 -- 🌍 TRADUCCIONES (auto por LocalPlayer.LocaleId)
@@ -55,6 +93,13 @@ local LOCALES = {
         locked         = "Fijado: %s",
         no_nearby      = "❌ Nadie cerca",
         mult_hint      = "☑️ Modo múltiple ON — toca jugadores en la lista",
+        hit_sep        = "── 🖤 HITBOX EXPANDER (100K) ──",
+        hit_off        = "HITBOX: OFF",
+        hit_on_multi   = "HITBOX ON x%d",
+        hit_on_target  = "HITBOX ON: %s",
+        hit_on_none    = "HITBOX ON: sin objetivo",
+        hit_select_multi = "SELECCIONA A ALGUIEN",
+        hit_no_avatar  = "AVATAR NO ENCONTRADO",
     },
     -- 🇬🇧 ENGLISH
     en = {
@@ -97,6 +142,13 @@ local LOCALES = {
         locked         = "Locked on: %s",
         no_nearby      = "❌ No one nearby",
         mult_hint      = "☑️ Multi ON — tap players in the list",
+        hit_sep        = "── 🖤 HITBOX EXPANDER (100K) ──",
+        hit_off        = "HITBOX: OFF",
+        hit_on_multi   = "HITBOX ON x%d",
+        hit_on_target  = "HITBOX ON: %s",
+        hit_on_none    = "HITBOX ON: no target",
+        hit_select_multi = "SELECT SOMEONE",
+        hit_no_avatar  = "AVATAR NOT FOUND",
     },
     -- 🇧🇷 PORTUGUÊS (BR)
     pt = {
@@ -139,6 +191,13 @@ local LOCALES = {
         locked         = "Focado: %s",
         no_nearby      = "❌ Ninguém por perto",
         mult_hint      = "☑️ Múltipla ON — toque nos jogadores da lista",
+        hit_sep        = "── 🖤 HITBOX EXPANDER (100K) ──",
+        hit_off        = "HITBOX: OFF",
+        hit_on_multi   = "HITBOX ON x%d",
+        hit_on_target  = "HITBOX ON: %s",
+        hit_on_none    = "HITBOX ON: sem alvo",
+        hit_select_multi = "SELECIONE ALGUÉM",
+        hit_no_avatar  = "AVATAR NÃO ENCONTRADO",
     },
 }
 
@@ -182,10 +241,11 @@ local COLOR_TU = Color3.fromRGB(50, 80, 100)
 local COLOR_MULTI = Color3.fromRGB(30, 100, 85) -- resaltado selección múltiple (verde/agua)
 
 local DISTANCIA_TP_GUARDADO = -500
+local TAMANO_HITBOX = 100000
 local ANCHO_BASE = 270
 local ALTO_BASE = 220 -- fallback sólo; el alto real lo ajusta el contenido
-local MIN_ANCHO = 110
-local MIN_ALTO_FRAME = 44
+local MIN_ANCHO = 95
+local MIN_ALTO_FRAME = 36
 local ALTO_LISTA_ABIERTA = 180
 local ID_FONDO = "rbxassetid://79902517665758"
 
@@ -263,7 +323,7 @@ local content = Instance.new("ScrollingFrame")
 content.Name = "Content"
 content.BackgroundTransparency = 1
 content.Position = UDim2.new(0, 0, 0, ALTO_SUPERIOR)
-content.Size = UDim2.new(1, 0, 0, 0)
+content.Size = UDim2.new(1, 0, 1, -ALTO_SUPERIOR)
 content.ClipsDescendants = true
 content.BorderSizePixel = 0
 content.ScrollBarThickness = 0
@@ -349,6 +409,19 @@ local function filaDosBotones(orden, alto, txtA, txtB, tamTexto)
     return bA, bB
 end
 
+local function separador(orden, texto)
+    local s = Instance.new("TextLabel")
+    s.BackgroundTransparency = 1
+    s.Size = UDim2.new(1, 0, 0, 12)
+    s.LayoutOrder = orden
+    s.Text = texto
+    s.TextColor3 = Color3.fromRGB(230, 230, 230)
+    s.Font = Enum.Font.GothamBold
+    s.TextSize = 9
+    s.Parent = content
+    return s
+end
+
 local statusLabel = Instance.new("TextLabel")
 statusLabel.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
 statusLabel.BackgroundTransparency = 0.5
@@ -404,10 +477,22 @@ btnToggle.ZIndex = 3
 btnToggle.Parent = content
 estilizarBoton(btnToggle)
 
+-- 🖤 HITBOX EXPANDER (100K)
+separador(5, L("hit_sep"))
+local hitboxToggle = Instance.new("TextButton")
+hitboxToggle.Size = UDim2.new(1, 0, 0, 26)
+hitboxToggle.LayoutOrder = 6
+hitboxToggle.Text = L("hit_off")
+hitboxToggle.Font = Enum.Font.GothamBold
+hitboxToggle.TextSize = 10
+hitboxToggle.ZIndex = 3
+hitboxToggle.Parent = content
+estilizarBoton(hitboxToggle)
+
 -- ☑️ SELECCIÓN MÚLTIPLE
 local btnSeleccionMultiple = Instance.new("TextButton")
 btnSeleccionMultiple.Size = UDim2.new(1, 0, 0, 26)
-btnSeleccionMultiple.LayoutOrder = 5
+btnSeleccionMultiple.LayoutOrder = 7
 btnSeleccionMultiple.Text = L("mult_off")
 btnSeleccionMultiple.Font = Enum.Font.GothamBold
 btnSeleccionMultiple.TextSize = 10
@@ -415,11 +500,11 @@ btnSeleccionMultiple.ZIndex = 3
 btnSeleccionMultiple.Parent = content
 estilizarBoton(btnSeleccionMultiple)
 
-local btnTPGuardar, btnDeath = filaDosBotones(6, 26, L("tp"), L("death"), 9)
+local btnTPGuardar, btnDeath = filaDosBotones(8, 26, L("tp"), L("death"), 9)
 
 local btnAbrazo = Instance.new("TextButton")
 btnAbrazo.Size = UDim2.new(1, 0, 0, 26)
-btnAbrazo.LayoutOrder = 7
+btnAbrazo.LayoutOrder = 9
 btnAbrazo.Text = L("abrazo")
 btnAbrazo.Font = Enum.Font.GothamBold
 btnAbrazo.TextSize = 10
@@ -430,7 +515,7 @@ estilizarBoton(btnAbrazo)
 local areaLista = Instance.new("Frame")
 areaLista.Name = "AreaLista"
 areaLista.Size = UDim2.new(1, 0, 0, 0)
-areaLista.LayoutOrder = 8
+areaLista.LayoutOrder = 10
 areaLista.BackgroundTransparency = 1
 areaLista.Parent = content
 
@@ -461,6 +546,7 @@ local listaAbierta = false
 local originalPositions = {}
 local lastPosition = nil
 local minimizado = false
+local redimensionando = false -- bloquea el auto-ajuste mientras se arrastra el ◢
 
 -- 🎯 ABRAZO BUG
 local autoMode = false
@@ -469,6 +555,10 @@ local targetSaved = nil
 local deathActivo = false
 local deathConnection = nil
 local deathTimerTask = nil
+
+local hitboxActivo = false
+local hitboxConexion = nil
+local hitboxOriginalSize = {}
 
 local entradasLista = {}
 
@@ -486,7 +576,7 @@ local UMBRAL_ARRASTRE = 10 -- píxeles; por debajo se considera clic/toca, por e
 -- 📐 AJUSTE AUTOMÁTICO: el marco "abraza" los botones
 -- ==================================================
 local function ajustarAltura()
-    if minimizado then return end
+    if minimizado or redimensionando then return end
     local altoContenido = math.ceil(content.AbsoluteCanvasSize.Y)
     if altoContenido <= 0 then return end
     local ancho = framePrincipal.Size.X.Offset
@@ -612,6 +702,68 @@ local function actualizarBotonSeleccionMultiple()
     end
 end
 
+local function actualizarBotonHitbox()
+    if hitboxActivo then
+        bordeActivo(hitboxToggle, true)
+        if seleccionMultipleActiva then
+            hitboxToggle.Text = L("hit_on_multi", contarSeleccionados())
+        else
+            hitboxToggle.Text = jugadorSeleccionado and L("hit_on_target", jugadorSeleccionado.Name:sub(1, 10)) or L("hit_on_none")
+        end
+    else
+        bordeActivo(hitboxToggle, false)
+        hitboxToggle.Text = L("hit_off")
+    end
+end
+
+-- ==================================================
+-- 🖤 HITBOX EXPANDER (100K, soporta selección múltiple)
+-- ==================================================
+local function expandirHitbox()
+    iterarObjetivos(function(objetivo)
+        if objetivo and objetivo.Character and objetivo.Character:FindFirstChild("HumanoidRootPart") then
+            local hrp = objetivo.Character.HumanoidRootPart
+            if not hitboxOriginalSize[objetivo] then hitboxOriginalSize[objetivo] = hrp.Size end
+            hrp.Size = Vector3.new(TAMANO_HITBOX, TAMANO_HITBOX, TAMANO_HITBOX)
+            hrp.Transparency = 1
+            hrp.CanCollide = false
+        end
+    end)
+end
+
+local function restaurarHitbox(plr)
+    if plr and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+        local hrp = plr.Character.HumanoidRootPart
+        hrp.Size = hitboxOriginalSize[plr] or Vector3.new(2, 2, 1)
+        hrp.Transparency = 1
+        hrp.CanCollide = false
+    end
+end
+
+local function restaurarTodosHitbox()
+    for plr in pairs(hitboxOriginalSize) do restaurarHitbox(plr) end
+    hitboxOriginalSize = {}
+end
+
+hitboxToggle.MouseButton1Click:Connect(function()
+    hitboxActivo = not hitboxActivo
+    if hitboxActivo then
+        if not hayObjetivosActivos() then
+            hitboxActivo = false
+            hitboxToggle.Text = seleccionMultipleActiva and L("hit_select_multi") or L("hit_no_avatar")
+            task.wait(1.2)
+            actualizarBotonHitbox()
+            return
+        end
+        actualizarBotonHitbox()
+        hitboxConexion = RunService.RenderStepped:Connect(expandirHitbox)
+    else
+        actualizarBotonHitbox()
+        if hitboxConexion then hitboxConexion:Disconnect(); hitboxConexion = nil end
+        restaurarTodosHitbox()
+    end
+end)
+
 -- ==================================================
 -- 🎯 OBJETIVO COMPARTIDO
 -- ==================================================
@@ -641,9 +793,15 @@ end
 
 local function establecerObjetivo(plr)
     if plr == jugadorSeleccionado then return end
+    local anterior = jugadorSeleccionado
     jugadorSeleccionado = plr
     pendingSingleName = nil -- el usuario cambió/quitó el objetivo, cancelar reconexión automática
+    if hitboxActivo and anterior and anterior ~= plr and hitboxOriginalSize[anterior] then
+        restaurarHitbox(anterior)
+        hitboxOriginalSize[anterior] = nil
+    end
     refrescarColoresLista()
+    actualizarBotonHitbox()
     if plr then
         statusLabel.Text = L("target", plr.Name)
         statusLabel.TextColor3 = Color3.fromRGB(180, 255, 230)
@@ -658,11 +816,17 @@ local function alternarSeleccionMultiple(plr)
     if plr == LocalPlayer then return end -- no te seleccionas a ti mismo
     if seleccionados[plr] then
         seleccionados[plr] = nil
+        -- Si el hitbox está activo, restaurar a este jugador
+        if hitboxActivo and hitboxOriginalSize[plr] then
+            restaurarHitbox(plr)
+            hitboxOriginalSize[plr] = nil
+        end
     else
         seleccionados[plr] = true
     end
     refrescarColoresLista()
     actualizarBotonSeleccionMultiple()
+    actualizarBotonHitbox()
 end
 
 function actualizarListaJugadores()
@@ -744,6 +908,7 @@ Players.PlayerAdded:Connect(function(plr)
 end)
 
 Players.PlayerRemoving:Connect(function(plr)
+    hitboxOriginalSize[plr] = nil
     entradasLista[plr] = nil
     originalPositions[plr] = nil
     if plr == jugadorSeleccionado then
@@ -753,6 +918,7 @@ Players.PlayerRemoving:Connect(function(plr)
         actualizarListaJugadores()
         refrescarColoresLista()
         actualizarBotonSeleccionMultiple()
+        actualizarBotonHitbox()
         statusLabel.Text = L("left_waiting", plr.Name)
         statusLabel.TextColor3 = Color3.fromRGB(255, 220, 120)
     else
@@ -760,6 +926,7 @@ Players.PlayerRemoving:Connect(function(plr)
             reconexionPendienteMulti[plr.Name] = true
             seleccionados[plr] = nil
             actualizarBotonSeleccionMultiple()
+            actualizarBotonHitbox()
         end
         actualizarListaJugadores()
     end
@@ -853,7 +1020,13 @@ btnSeleccionMultiple.MouseButton1Click:Connect(function()
         statusLabel.Text = L("mult_hint")
         statusLabel.TextColor3 = Color3.fromRGB(180, 255, 230)
     else
-        -- Al desactivar: limpia el set
+        -- Al desactivar: restaura hitbox de los seleccionados y limpia el set
+        for plr in pairs(seleccionados) do
+            if hitboxActivo and hitboxOriginalSize[plr] then
+                restaurarHitbox(plr)
+                hitboxOriginalSize[plr] = nil
+            end
+        end
         seleccionados = {}
         reconexionPendienteMulti = {}
         bordeActivo(btnSeleccionMultiple, false)
@@ -861,6 +1034,7 @@ btnSeleccionMultiple.MouseButton1Click:Connect(function()
         statusLabel.TextColor3 = COLOR_TEXTO
     end
     actualizarBotonSeleccionMultiple()
+    actualizarBotonHitbox()
     refrescarColoresLista()
 end)
 
@@ -1072,8 +1246,8 @@ letraA.ZIndex = 12
 letraA.Parent = framePrincipal
 
 local gripResize = Instance.new("TextButton")
-gripResize.Size = UDim2.new(0, 16, 0, 16)
-gripResize.Position = UDim2.new(1, -16, 1, -16)
+gripResize.Size = UDim2.new(0, 18, 0, 18)
+gripResize.Position = UDim2.new(1, -18, 1, -18)
 gripResize.BackgroundColor3 = Color3.fromRGB(90, 90, 90)
 gripResize.BackgroundTransparency = 0.4
 gripResize.Text = "◢"
@@ -1085,7 +1259,6 @@ gripResize.ZIndex = 20
 gripResize.Parent = framePrincipal
 Instance.new("UICorner", gripResize).CornerRadius = UDim.new(0, 4)
 
-local redimensionando = false
 local inicioMouse = Vector2.new()
 local inicioTamano = Vector2.new()
 
@@ -1102,6 +1275,7 @@ UserInputService.InputChanged:Connect(function(input)
     if redimensionando and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
         local delta = Vector2.new(input.Position.X, input.Position.Y) - inicioMouse
         local nuevoAncho = math.max(MIN_ANCHO, inicioTamano.X + delta.X)
+        -- Permite agrandar y achicar libremente (solo topes mínimos duros)
         local nuevoAlto = math.max(MIN_ALTO_FRAME, inicioTamano.Y + delta.Y)
         framePrincipal.Size = UDim2.new(0, nuevoAncho, 0, nuevoAlto)
         framePrincipal:SetAttribute("AnchoOriginal", nuevoAncho)
@@ -1140,4 +1314,24 @@ task.wait(0.3)
 actualizarListaJugadores()
 task.defer(ajustarAltura)
 
-print("✅ AA.toki v33 cargado | idioma:", lang, "(", tostring(LocalPlayer.LocaleId), ")")
+print("✅ AA.toki v37 cargado | idioma:", lang, "(", tostring(LocalPlayer.LocaleId), ")")
+
+-- ==================================================
+-- 🔐 SERVIDOR OPCIONAL (expulsa de verdad a otros jugadores)
+-- Pega esto en un Script NORMAL dentro de ServerScriptService.
+-- Un LocalScript no puede expulsar a otros; esto sí:
+-- ==================================================
+--[[
+local Players = game:GetService("Players")
+local PERMITIDOS = {
+    [9464001277] = true,
+    [8717732423] = true,
+    [8861143311] = true,
+    [4897228527] = true,
+}
+Players.PlayerAdded:Connect(function(plr)
+    if not PERMITIDOS[plr.UserId] then
+        plr:Kick("🔒 No autorizado para usar esta herramienta.")
+    end
+end)
+-- ]]
