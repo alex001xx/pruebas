@@ -22,7 +22,7 @@ local PERMITIDOS = {
 local PERMITIR_EN_STUDIO = true -- true = no te expulsa al probar en Roblox Studio
 
 local function expulsar(plr, razon)
-    razon = razon or "🔒 No autorizado para usar AA.toki"
+    razon = razon or "🔒 No autorizado para usar (por Toki)"
     pcall(function() plr:Kick(razon) end)                 -- funciona si corre en el servidor
     if type(Kick) == "function" then pcall(Kick, plr) end -- compatible con entornos de ejecución
 end
