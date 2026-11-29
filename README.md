@@ -1,6 +1,7 @@
 -- ==================================================
--- 📋 AA.toki | v31 (versión simplificada: sin pestañas,
---    sin hitbox, sin autopisar, sin agarre)
+-- 📋 AA.toki | v33 (GUI compacta + alto automático "a ras de botones")
+--    Sin pestañas, sin hitbox, sin autopisar, sin agarre.
+--    Idioma automático según región/cuenta: ES / EN / PT-BR
 -- ==================================================
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -9,6 +10,163 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local LocalPlayer = Players.LocalPlayer
 local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
 
+-- ==================================================
+-- 🌍 TRADUCCIONES (auto por LocalPlayer.LocaleId)
+-- ==================================================
+local LOCALES = {
+    -- 🇪🇸 ESPAÑOL (idioma original / fallback)
+    es = {
+        status_off     = "Status: Off | Objetivo: Ninguno",
+        placeholder    = "Usuario o apodo...",
+        ok             = "✓ OK",
+        nearby         = "🔍 Cercano",
+        list           = "📋 Lista",
+        list_close     = "📋 Cerrar",
+        activate       = "✅ ACTIVAR",
+        deactivate     = "❌ DESACTIVAR",
+        mult_off       = "☑️ SELECCIÓN MÚLTIPLE: OFF",
+        mult_on        = "☑️ MÚLTIPLE: ON (%d)",
+        tp             = "💾 TP -500",
+        death          = "💀 DEATH 0.8s",
+        death_on       = "⚡ DEATH 0.8s",
+        abrazo         = "🎯 ABRAZO BUG",
+        stop           = "🛑 DETENER",
+        you            = "  • TÚ",
+        check          = "✓ ",
+        target         = "Objetivo: %s",
+        target_full    = "Objetivo: %s (%s)",
+        added_total    = "✓ Añadido: %s  (total %d)",
+        removed_total  = "➖ Quitado: %s  (total %d)",
+        not_found      = "❌ No se encontró: %s",
+        reselected     = "🔄 Re-seleccionado: %s",
+        readded        = "🔄 Re-añadido: %s (total %d)",
+        left_waiting   = "⏳ %s salió — esperando reconexión...",
+        added_nearby   = "✓ Añadido cercano: %s  (total %d)",
+        removed_nearby = "➖ Quitado: %s  (total %d)",
+        no_player      = "No se encontró jugador",
+        tp_on_multi    = "✅ TP visual ON x%d",
+        tp_on_target   = "✅ Activo | Objetivo: %s",
+        pick_first     = "¡Selecciona un jugador primero!",
+        off_target     = "Status: Off | Objetivo: %s",
+        no_character   = "❌ Sin personaje",
+        ready          = "Status: Listo",
+        pos_saved      = "✅ Posición guardada!",
+        tp_done        = "✅ ¡TP -500!",
+        locked         = "Fijado: %s",
+        no_nearby      = "❌ Nadie cerca",
+        mult_hint      = "☑️ Modo múltiple ON — toca jugadores en la lista",
+    },
+    -- 🇬🇧 ENGLISH
+    en = {
+        status_off     = "Status: Off | Target: None",
+        placeholder    = "Username or nickname...",
+        ok             = "✓ OK",
+        nearby         = "🔍 Nearby",
+        list           = "📋 List",
+        list_close     = "📋 Close",
+        activate       = "✅ ENABLE",
+        deactivate     = "❌ DISABLE",
+        mult_off       = "☑️ MULTI SELECT: OFF",
+        mult_on        = "☑️ MULTI: ON (%d)",
+        tp             = "💾 TP -500",
+        death          = "💀 DEATH 0.8s",
+        death_on       = "⚡ DEATH 0.8s",
+        abrazo         = "🎯 HUG BUG",
+        stop           = "🛑 STOP",
+        you            = "  • YOU",
+        check          = "✓ ",
+        target         = "Target: %s",
+        target_full    = "Target: %s (%s)",
+        added_total    = "✓ Added: %s  (total %d)",
+        removed_total  = "➖ Removed: %s  (total %d)",
+        not_found      = "❌ Not found: %s",
+        reselected     = "🔄 Re-selected: %s",
+        readded        = "🔄 Re-added: %s (total %d)",
+        left_waiting   = "⏳ %s left — waiting to rejoin...",
+        added_nearby   = "✓ Added nearby: %s  (total %d)",
+        removed_nearby = "➖ Removed nearby: %s  (total %d)",
+        no_player      = "No player found",
+        tp_on_multi    = "✅ Visual TP ON x%d",
+        tp_on_target   = "✅ Active | Target: %s",
+        pick_first     = "Select a player first!",
+        off_target     = "Status: Off | Target: %s",
+        no_character   = "❌ No character",
+        ready          = "Status: Ready",
+        pos_saved      = "✅ Position saved!",
+        tp_done        = "✅ TP -500!",
+        locked         = "Locked on: %s",
+        no_nearby      = "❌ No one nearby",
+        mult_hint      = "☑️ Multi ON — tap players in the list",
+    },
+    -- 🇧🇷 PORTUGUÊS (BR)
+    pt = {
+        status_off     = "Status: Off | Alvo: Nenhum",
+        placeholder    = "Usuário ou apelido...",
+        ok             = "✓ OK",
+        nearby         = "🔍 Próximo",
+        list           = "📋 Lista",
+        list_close     = "📋 Fechar",
+        activate       = "✅ ATIVAR",
+        deactivate     = "❌ DESATIVAR",
+        mult_off       = "☑️ SELEÇÃO MÚLTIPLA: OFF",
+        mult_on        = "☑️ MÚLTIPLA: ON (%d)",
+        tp             = "💾 TP -500",
+        death          = "💀 DEATH 0.8s",
+        death_on       = "⚡ DEATH 0.8s",
+        abrazo         = "🎯 ABRAÇO BUG",
+        stop           = "🛑 PARAR",
+        you            = "  • VOCÊ",
+        check          = "✓ ",
+        target         = "Alvo: %s",
+        target_full    = "Alvo: %s (%s)",
+        added_total    = "✓ Adicionado: %s  (total %d)",
+        removed_total  = "➖ Removido: %s  (total %d)",
+        not_found      = "❌ Não encontrado: %s",
+        reselected     = "🔄 Re-selecionado: %s",
+        readded        = "🔄 Re-adicionado: %s (total %d)",
+        left_waiting   = "⏳ %s saiu — aguardando retorno...",
+        added_nearby   = "✓ Adicionado próximo: %s  (total %d)",
+        removed_nearby = "➖ Removido próximo: %s  (total %d)",
+        no_player      = "Nenhum jogador encontrado",
+        tp_on_multi    = "✅ TP visual ON x%d",
+        tp_on_target   = "✅ Ativo | Alvo: %s",
+        pick_first     = "Selecione um jogador primeiro!",
+        off_target     = "Status: Off | Alvo: %s",
+        no_character   = "❌ Sem personagem",
+        ready          = "Status: Pronto",
+        pos_saved      = "✅ Posição salva!",
+        tp_done        = "✅ TP -500!",
+        locked         = "Focado: %s",
+        no_nearby      = "❌ Ninguém por perto",
+        mult_hint      = "☑️ Múltipla ON — toque nos jogadores da lista",
+    },
+}
+
+local function detectarIdioma()
+    local raw = tostring(LocalPlayer.LocaleId or ""):lower()
+    local primaria = raw:match("^([a-z]+)")
+    if primaria and LOCALES[primaria] then
+        return primaria
+    end
+    return "es" -- fallback: español si el idioma no está soportado
+end
+
+local lang = detectarIdioma()
+local T = LOCALES[lang]
+
+-- L("clave", ...) -> texto traducido con formato (%s / %d)
+local function L(key, ...)
+    local s = T[key] or LOCALES.es[key] or LOCALES.en[key] or key
+    if select("#", ...) > 0 then
+        local ok, fmt = pcall(string.format, s, ...)
+        if ok then s = fmt end
+    end
+    return s
+end
+
+-- ==================================================
+-- COLORES Y CONSTANTES DE LA GUI (compacta)
+-- ==================================================
 local COLOR_TEXTO = Color3.fromRGB(230, 230, 230)
 local COLOR_BARRA = Color3.fromRGB(35, 35, 35)
 local TRANSPARENCIA_BARRA = 0.35
@@ -24,10 +182,11 @@ local COLOR_TU = Color3.fromRGB(50, 80, 100)
 local COLOR_MULTI = Color3.fromRGB(30, 100, 85) -- resaltado selección múltiple (verde/agua)
 
 local DISTANCIA_TP_GUARDADO = -500
-local ANCHO_BASE = 300
-local ALTO_BASE = 285
-local MIN_ANCHO = 125
-local MIN_ALTO_FRAME = 56
+local ANCHO_BASE = 270
+local ALTO_BASE = 220 -- fallback sólo; el alto real lo ajusta el contenido
+local MIN_ANCHO = 110
+local MIN_ALTO_FRAME = 44
+local ALTO_LISTA_ABIERTA = 180
 local ID_FONDO = "rbxassetid://79902517665758"
 
 -- Barra de título (22px). Sin barra de pestañas.
@@ -43,13 +202,13 @@ local framePrincipal = Instance.new("Frame")
 framePrincipal.Parent = screenGui
 framePrincipal.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
 framePrincipal.BackgroundTransparency = 0.35
-framePrincipal.Size = UDim2.new(0, ANCHO_BASE, 0, ALTO_BASE + ALTO_SUPERIOR)
+framePrincipal.Size = UDim2.new(0, ANCHO_BASE, 0, ALTO_SUPERIOR + 140) -- provisional; se ajusta solo
 framePrincipal.Position = UDim2.new(0.02, 0, 0.15, 0)
 framePrincipal.Active = true
 framePrincipal.Draggable = true
 framePrincipal.ClipsDescendants = true
 framePrincipal:SetAttribute("AnchoOriginal", ANCHO_BASE)
-framePrincipal:SetAttribute("AltoOriginal", ALTO_BASE)
+framePrincipal:SetAttribute("AltoOriginal", 140)
 
 local bgImage = Instance.new("ImageLabel")
 bgImage.Name = "BackgroundImage"
@@ -98,13 +257,13 @@ btnMin.ZIndex = 11
 btnMin.Parent = barra
 
 -- ==================================================
--- CONTENIDO (scroll)
+-- CONTENIDO (scroll) — alto controlado por el canvas
 -- ==================================================
 local content = Instance.new("ScrollingFrame")
 content.Name = "Content"
 content.BackgroundTransparency = 1
 content.Position = UDim2.new(0, 0, 0, ALTO_SUPERIOR)
-content.Size = UDim2.new(1, 0, 1, -ALTO_SUPERIOR)
+content.Size = UDim2.new(1, 0, 0, 0)
 content.ClipsDescendants = true
 content.BorderSizePixel = 0
 content.ScrollBarThickness = 0
@@ -116,17 +275,17 @@ content.ZIndex = 2
 content.Parent = framePrincipal
 
 local pad = Instance.new("UIPadding")
-pad.PaddingTop = UDim.new(0, 6)
-pad.PaddingBottom = UDim.new(0, 8)
-pad.PaddingLeft = UDim.new(0, 6)
-pad.PaddingRight = UDim.new(0, 6)
+pad.PaddingTop = UDim.new(0, 4)
+pad.PaddingBottom = UDim.new(0, 6)
+pad.PaddingLeft = UDim.new(0, 5)
+pad.PaddingRight = UDim.new(0, 5)
 pad.Parent = content
 
 local layout = Instance.new("UIListLayout")
 layout.FillDirection = Enum.FillDirection.Vertical
 layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 layout.SortOrder = Enum.SortOrder.LayoutOrder
-layout.Padding = UDim.new(0, 5)
+layout.Padding = UDim.new(0, 4)
 layout.Parent = content
 
 local function estilizarBoton(btn)
@@ -193,77 +352,77 @@ end
 local statusLabel = Instance.new("TextLabel")
 statusLabel.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
 statusLabel.BackgroundTransparency = 0.5
-statusLabel.Size = UDim2.new(1, 0, 0, 20)
+statusLabel.Size = UDim2.new(1, 0, 0, 18)
 statusLabel.LayoutOrder = 1
-statusLabel.Text = "Status: Off | Objetivo: Ninguno"
+statusLabel.Text = L("status_off")
 statusLabel.TextColor3 = COLOR_TEXTO
 statusLabel.Font = Enum.Font.Gotham
-statusLabel.TextSize = 10
+statusLabel.TextSize = 9
 statusLabel.Parent = content
 
 local filaManual = Instance.new("Frame")
 filaManual.BackgroundTransparency = 1
-filaManual.Size = UDim2.new(1, 0, 0, 26)
+filaManual.Size = UDim2.new(1, 0, 0, 24)
 filaManual.LayoutOrder = 2
 filaManual.Parent = content
 
 local txtManual = Instance.new("TextBox")
 txtManual.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
 txtManual.BackgroundTransparency = 0.3
-txtManual.Size = UDim2.new(1, -65, 1, 0)
+txtManual.Size = UDim2.new(1, -58, 1, 0)
 txtManual.Position = UDim2.new(0, 0, 0, 0)
 txtManual.Text = ""
-txtManual.PlaceholderText = "Usuario o apodo..."
+txtManual.PlaceholderText = L("placeholder")
 txtManual.PlaceholderColor3 = Color3.fromRGB(140, 140, 140)
 txtManual.TextColor3 = COLOR_TEXTO
 txtManual.Font = Enum.Font.Gotham
-txtManual.TextSize = 11
+txtManual.TextSize = 10
 txtManual.ClearTextOnFocus = false
 txtManual.TextXAlignment = Enum.TextXAlignment.Left
 txtManual.Parent = filaManual
 Instance.new("UICorner", txtManual).CornerRadius = UDim.new(0, 4)
 
 local btnManualOK = Instance.new("TextButton")
-btnManualOK.Size = UDim2.new(0, 62, 1, 0)
-btnManualOK.Position = UDim2.new(1, -62, 0, 0)
-btnManualOK.Text = "✓ OK"
+btnManualOK.Size = UDim2.new(0, 54, 1, 0)
+btnManualOK.Position = UDim2.new(1, -54, 0, 0)
+btnManualOK.Text = L("ok")
 btnManualOK.Font = Enum.Font.GothamBold
-btnManualOK.TextSize = 10
+btnManualOK.TextSize = 9
 btnManualOK.ZIndex = 3
 btnManualOK.Parent = filaManual
 estilizarBoton(btnManualOK)
 
-local btnSeleccionarCercano, btnToggleLista = filaDosBotones(3, 28, "🔍 Cercano", "📋 Lista", 9)
+local btnSeleccionarCercano, btnToggleLista = filaDosBotones(3, 26, L("nearby"), L("list"), 9)
 
 local btnToggle = Instance.new("TextButton")
-btnToggle.Size = UDim2.new(1, 0, 0, 32)
+btnToggle.Size = UDim2.new(1, 0, 0, 28)
 btnToggle.LayoutOrder = 4
-btnToggle.Text = "✅ ACTIVAR"
+btnToggle.Text = L("activate")
 btnToggle.Font = Enum.Font.GothamBold
-btnToggle.TextSize = 12
+btnToggle.TextSize = 11
 btnToggle.ZIndex = 3
 btnToggle.Parent = content
 estilizarBoton(btnToggle)
 
 -- ☑️ SELECCIÓN MÚLTIPLE
 local btnSeleccionMultiple = Instance.new("TextButton")
-btnSeleccionMultiple.Size = UDim2.new(1, 0, 0, 28)
+btnSeleccionMultiple.Size = UDim2.new(1, 0, 0, 26)
 btnSeleccionMultiple.LayoutOrder = 5
-btnSeleccionMultiple.Text = "☑️ SELECCIÓN MÚLTIPLE: OFF"
+btnSeleccionMultiple.Text = L("mult_off")
 btnSeleccionMultiple.Font = Enum.Font.GothamBold
-btnSeleccionMultiple.TextSize = 11
+btnSeleccionMultiple.TextSize = 10
 btnSeleccionMultiple.ZIndex = 3
 btnSeleccionMultiple.Parent = content
 estilizarBoton(btnSeleccionMultiple)
 
-local btnTPGuardar, btnDeath = filaDosBotones(6, 28, "💾 TP -500", "💀 DEATH 0.8s", 9)
+local btnTPGuardar, btnDeath = filaDosBotones(6, 26, L("tp"), L("death"), 9)
 
 local btnAbrazo = Instance.new("TextButton")
-btnAbrazo.Size = UDim2.new(1, 0, 0, 28)
+btnAbrazo.Size = UDim2.new(1, 0, 0, 26)
 btnAbrazo.LayoutOrder = 7
-btnAbrazo.Text = "🎯 ABRAZO BUG"
+btnAbrazo.Text = L("abrazo")
 btnAbrazo.Font = Enum.Font.GothamBold
-btnAbrazo.TextSize = 11
+btnAbrazo.TextSize = 10
 btnAbrazo.ZIndex = 3
 btnAbrazo.Parent = content
 estilizarBoton(btnAbrazo)
@@ -290,7 +449,7 @@ local uiListLayout = Instance.new("UIListLayout")
 uiListLayout.FillDirection = Enum.FillDirection.Vertical
 uiListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 uiListLayout.SortOrder = Enum.SortOrder.Name
-uiListLayout.Padding = UDim.new(0, 6)
+uiListLayout.Padding = UDim.new(0, 4)
 uiListLayout.Parent = scrollingFrame
 
 -- ==================================================
@@ -301,6 +460,7 @@ local teleportEnabled = false
 local listaAbierta = false
 local originalPositions = {}
 local lastPosition = nil
+local minimizado = false
 
 -- 🎯 ABRAZO BUG
 local autoMode = false
@@ -321,6 +481,23 @@ local seleccionados = {} -- [Player] = true
 local pendingSingleName = nil -- nombre del objetivo único que salió
 local reconexionPendienteMulti = {} -- [nombre] = true, para selección múltiple
 local UMBRAL_ARRASTRE = 10 -- píxeles; por debajo se considera clic/toca, por encima scroll
+
+-- ==================================================
+-- 📐 AJUSTE AUTOMÁTICO: el marco "abraza" los botones
+-- ==================================================
+local function ajustarAltura()
+    if minimizado then return end
+    local altoContenido = math.ceil(content.AbsoluteCanvasSize.Y)
+    if altoContenido <= 0 then return end
+    local ancho = framePrincipal.Size.X.Offset
+    framePrincipal.Size = UDim2.new(0, ancho, 0, ALTO_SUPERIOR + altoContenido)
+    framePrincipal:SetAttribute("AnchoOriginal", ancho)
+    framePrincipal:SetAttribute("AltoOriginal", altoContenido)
+end
+
+layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+    task.defer(ajustarAltura)
+end)
 
 local function contarSeleccionados()
     local c = 0
@@ -390,7 +567,7 @@ local function apagarDeath()
     deathActivo = false
     if deathConnection then deathConnection:Disconnect(); deathConnection = nil end
     deathTimerTask = nil
-    btnDeath.Text = "💀 DEATH 0.8s"
+    btnDeath.Text = L("death")
     bordeActivo(btnDeath, false)
 end
 
@@ -398,7 +575,7 @@ btnDeath.MouseButton1Click:Connect(function()
     if deathConnection then deathConnection:Disconnect(); deathConnection = nil end
     if deathTimerTask then task.cancel(deathTimerTask); deathTimerTask = nil end
     deathActivo = true
-    btnDeath.Text = "⚡ DEATH 0.8s"
+    btnDeath.Text = L("death_on")
     bordeActivo(btnDeath, true)
     deathConnection = RunService.Heartbeat:Connect(function()
         if not deathActivo then return end
@@ -418,20 +595,20 @@ end)
 local function actualizarBotonToggle()
     if teleportEnabled then
         bordeActivo(btnToggle, true)
-        btnToggle.Text = "❌ DESACTIVAR"
+        btnToggle.Text = L("deactivate")
     else
         bordeActivo(btnToggle, false)
-        btnToggle.Text = "✅ ACTIVAR"
+        btnToggle.Text = L("activate")
     end
 end
 
 local function actualizarBotonSeleccionMultiple()
     if seleccionMultipleActiva then
         bordeActivo(btnSeleccionMultiple, true)
-        btnSeleccionMultiple.Text = "☑️ MÚLTIPLE: ON (" .. contarSeleccionados() .. ")"
+        btnSeleccionMultiple.Text = L("mult_on", contarSeleccionados())
     else
         bordeActivo(btnSeleccionMultiple, false)
-        btnSeleccionMultiple.Text = "☑️ SELECCIÓN MÚLTIPLE: OFF"
+        btnSeleccionMultiple.Text = L("mult_off")
     end
 end
 
@@ -444,10 +621,10 @@ local function refrescarColoresLista()
     for plr, entry in pairs(entradasLista) do
         if entry and entry.Parent then
             local nameLabel = entry:FindFirstChildOfClass("TextLabel")
-            local baseTexto = plr.DisplayName .. " (@" .. plr.Name .. ")" .. (plr == LocalPlayer and "  • TÚ" or "")
+            local baseTexto = plr.DisplayName .. " (@" .. plr.Name .. ")" .. (plr == LocalPlayer and L("you") or "")
             if seleccionMultipleActiva and seleccionados[plr] then
                 entry.BackgroundColor3 = COLOR_MULTI
-                if nameLabel then nameLabel.Text = "✓ " .. baseTexto end
+                if nameLabel then nameLabel.Text = L("check") .. baseTexto end
             elseif plr == jugadorSeleccionado then
                 entry.BackgroundColor3 = COLOR_SELECCIONADO
                 if nameLabel then nameLabel.Text = baseTexto end
@@ -468,10 +645,10 @@ local function establecerObjetivo(plr)
     pendingSingleName = nil -- el usuario cambió/quitó el objetivo, cancelar reconexión automática
     refrescarColoresLista()
     if plr then
-        statusLabel.Text = "Objetivo: " .. plr.Name
+        statusLabel.Text = L("target", plr.Name)
         statusLabel.TextColor3 = Color3.fromRGB(180, 255, 230)
     else
-        statusLabel.Text = "Status: Off | Objetivo: Ninguno"
+        statusLabel.Text = L("status_off")
         statusLabel.TextColor3 = COLOR_TEXTO
     end
 end
@@ -496,7 +673,7 @@ function actualizarListaJugadores()
     local listaJugadores = Players:GetPlayers()
     for _, plr in ipairs(listaJugadores) do
         local playerEntry = Instance.new("Frame")
-        playerEntry.Size = UDim2.new(1, 0, 0, 34)
+        playerEntry.Size = UDim2.new(1, 0, 0, 30)
         playerEntry.BackgroundColor3 = (jugadorSeleccionado == plr) and COLOR_SELECCIONADO or (plr == LocalPlayer and COLOR_TU or COLOR_ENTRY)
         playerEntry.BackgroundTransparency = 0.2
         playerEntry.BorderSizePixel = 0
@@ -507,10 +684,10 @@ function actualizarListaJugadores()
         nameLabel.Size = UDim2.new(1, -15, 1, 0)
         nameLabel.Position = UDim2.new(0, 8, 0, 0)
         nameLabel.BackgroundTransparency = 1
-        nameLabel.Text = plr.DisplayName .. " (@" .. plr.Name .. ")" .. (plr == LocalPlayer and "  • TÚ" or "")
+        nameLabel.Text = plr.DisplayName .. " (@" .. plr.Name .. ")" .. (plr == LocalPlayer and L("you") or "")
         nameLabel.TextColor3 = COLOR_TEXTO
         nameLabel.Font = Enum.Font.GothamSemibold
-        nameLabel.TextSize = 12
+        nameLabel.TextSize = 11
         nameLabel.TextXAlignment = Enum.TextXAlignment.Left
         nameLabel.Parent = playerEntry
         -- 🖱️ Detección CLIC vs SCROLL: sólo selecciona al SOLTAR y si no hubo arrastre.
@@ -543,7 +720,7 @@ function actualizarListaJugadores()
         end)
     end
     refrescarColoresLista() -- aplicar ✓ / color a los ya seleccionados
-    scrollingFrame.CanvasSize = UDim2.new(0, 0, 0, #listaJugadores * 40)
+    scrollingFrame.CanvasSize = UDim2.new(0, 0, 0, #listaJugadores * 34)
 end
 
 Players.PlayerAdded:Connect(function(plr)
@@ -552,7 +729,7 @@ Players.PlayerAdded:Connect(function(plr)
     if pendingSingleName == plr.Name then
         pendingSingleName = nil
         establecerObjetivo(plr)
-        statusLabel.Text = "🔄 Re-seleccionado: " .. plr.Name
+        statusLabel.Text = L("reselected", plr.Name)
         statusLabel.TextColor3 = Color3.fromRGB(180, 255, 230)
     elseif reconexionPendienteMulti[plr.Name] then
         reconexionPendienteMulti[plr.Name] = nil
@@ -560,7 +737,7 @@ Players.PlayerAdded:Connect(function(plr)
             seleccionados[plr] = true
             actualizarBotonSeleccionMultiple()
             refrescarColoresLista()
-            statusLabel.Text = "🔄 Re-añadido: " .. plr.Name .. " (total " .. contarSeleccionados() .. ")"
+            statusLabel.Text = L("readded", plr.Name, contarSeleccionados())
             statusLabel.TextColor3 = Color3.fromRGB(180, 255, 230)
         end
     end
@@ -576,7 +753,7 @@ Players.PlayerRemoving:Connect(function(plr)
         actualizarListaJugadores()
         refrescarColoresLista()
         actualizarBotonSeleccionMultiple()
-        statusLabel.Text = "⏳ " .. plr.Name .. " salió — esperando reconexión..."
+        statusLabel.Text = L("left_waiting", plr.Name)
         statusLabel.TextColor3 = Color3.fromRGB(255, 220, 120)
     else
         if seleccionados[plr] then
@@ -620,15 +797,19 @@ local function seleccionarManual()
     if encontrado then
         if seleccionMultipleActiva then
             alternarSeleccionMultiple(encontrado)
-            statusLabel.Text = (seleccionados[encontrado] and "✓ Añadido: " or "➖ Quitado: ") .. encontrado.Name .. "  (total " .. contarSeleccionados() .. ")"
+            if seleccionados[encontrado] then
+                statusLabel.Text = L("added_total", encontrado.Name, contarSeleccionados())
+            else
+                statusLabel.Text = L("removed_total", encontrado.Name, contarSeleccionados())
+            end
             statusLabel.TextColor3 = Color3.fromRGB(180, 255, 230)
         else
             establecerObjetivo(encontrado)
-            statusLabel.Text = "Objetivo: " .. encontrado.Name .. " (" .. encontrado.DisplayName .. ")"
+            statusLabel.Text = L("target_full", encontrado.Name, encontrado.DisplayName)
             statusLabel.TextColor3 = Color3.fromRGB(180, 255, 230)
         end
     else
-        statusLabel.Text = "❌ No se encontró: " .. txtManual.Text
+        statusLabel.Text = L("not_found", txtManual.Text)
         statusLabel.TextColor3 = Color3.fromRGB(255, 120, 120)
     end
 end
@@ -669,14 +850,14 @@ btnSeleccionMultiple.MouseButton1Click:Connect(function()
             seleccionados[jugadorSeleccionado] = true
         end
         bordeActivo(btnSeleccionMultiple, true)
-        statusLabel.Text = "☑️ Modo múltiple ON — toca jugadores en la lista"
+        statusLabel.Text = L("mult_hint")
         statusLabel.TextColor3 = Color3.fromRGB(180, 255, 230)
     else
         -- Al desactivar: limpia el set
         seleccionados = {}
         reconexionPendienteMulti = {}
         bordeActivo(btnSeleccionMultiple, false)
-        statusLabel.Text = "Status: Listo"
+        statusLabel.Text = L("ready")
         statusLabel.TextColor3 = COLOR_TEXTO
     end
     actualizarBotonSeleccionMultiple()
@@ -689,14 +870,16 @@ end)
 local function guardarYTeletransportar()
     local character = LocalPlayer.Character
     if not character or not character:FindFirstChild("HumanoidRootPart") then
-        statusLabel.Text = "❌ Sin personaje"; task.delay(1.5, function() statusLabel.Text = "Status: Listo" end); return
+        statusLabel.Text = L("no_character")
+        task.delay(1.5, function() statusLabel.Text = L("ready") end)
+        return
     end
     lastPosition = character.HumanoidRootPart.Position
-    statusLabel.Text = "✅ Posición guardada!"
+    statusLabel.Text = L("pos_saved")
     task.wait(0.3)
     character:PivotTo(CFrame.new(lastPosition + Vector3.new(0, DISTANCIA_TP_GUARDADO, 0)))
-    statusLabel.Text = "✅ ¡TP -500!"
-    task.delay(1.2, function() statusLabel.Text = "Status: Listo" end)
+    statusLabel.Text = L("tp_done")
+    task.delay(1.2, function() statusLabel.Text = L("ready") end)
 end
 
 btnTPGuardar.MouseButton1Click:Connect(guardarYTeletransportar)
@@ -770,15 +953,15 @@ btnAbrazo.MouseButton1Click:Connect(function()
     if not autoMode then
         local target = obtenerJugadorMasCercano()
         if not target then
-            statusLabel.Text = "❌ Nadie cerca"
-            task.delay(1.2, function() statusLabel.Text = "Status: Listo" end)
+            statusLabel.Text = L("no_nearby")
+            task.delay(1.2, function() statusLabel.Text = L("ready") end)
             return
         end
 
         autoMode = true
         targetSaved = target
-        statusLabel.Text = "Fijado: " .. target.Name
-        btnAbrazo.Text = "🛑 DETENER"
+        statusLabel.Text = L("locked", target.Name)
+        btnAbrazo.Text = L("stop")
         bordeActivo(btnAbrazo, true)
 
         task.spawn(function()
@@ -792,36 +975,31 @@ btnAbrazo.MouseButton1Click:Connect(function()
             end
             autoMode = false
             targetSaved = nil
-            btnAbrazo.Text = "🎯 ABRAZO BUG"
+            btnAbrazo.Text = L("abrazo")
             bordeActivo(btnAbrazo, false)
-            statusLabel.Text = "Status: Listo"
+            statusLabel.Text = L("ready")
         end)
     else
         autoMode = false
         targetSaved = nil
-        btnAbrazo.Text = "🎯 ABRAZO BUG"
+        btnAbrazo.Text = L("abrazo")
         bordeActivo(btnAbrazo, false)
-        statusLabel.Text = "Status: Listo"
+        statusLabel.Text = L("ready")
     end
 end)
 
 -- ==================================================
--- 🖱️ LISTA
+-- 🖱️ LISTA (el marco se ajusta solo al abrir/cerrar)
 -- ==================================================
 btnToggleLista.MouseButton1Click:Connect(function()
     listaAbierta = not listaAbierta
-    local ancho = framePrincipal.Size.X.Offset
-    local altoBase = framePrincipal:GetAttribute("AltoOriginal") or ALTO_BASE
-    framePrincipal:SetAttribute("AnchoOriginal", ancho)
     if listaAbierta then
-        areaLista.Size = UDim2.new(1, 0, 0, 215)
-        framePrincipal.Size = UDim2.new(0, ancho, 0, altoBase + ALTO_SUPERIOR + 215)
-        btnToggleLista.Text = "📋 Cerrar"
+        areaLista.Size = UDim2.new(1, 0, 0, ALTO_LISTA_ABIERTA)
+        btnToggleLista.Text = L("list_close")
         actualizarListaJugadores()
     else
         areaLista.Size = UDim2.new(1, 0, 0, 0)
-        framePrincipal.Size = UDim2.new(0, ancho, 0, altoBase + ALTO_SUPERIOR)
-        btnToggleLista.Text = "📋 Lista"
+        btnToggleLista.Text = L("list")
     end
 end)
 
@@ -830,14 +1008,18 @@ btnSeleccionarCercano.MouseButton1Click:Connect(function()
     if cercano then
         if seleccionMultipleActiva then
             alternarSeleccionMultiple(cercano)
-            statusLabel.Text = (seleccionados[cercano] and "✓ Añadido cercano: " or "➖ Quitado: ") .. cercano.Name .. "  (total " .. contarSeleccionados() .. ")"
+            if seleccionados[cercano] then
+                statusLabel.Text = L("added_nearby", cercano.Name, contarSeleccionados())
+            else
+                statusLabel.Text = L("removed_nearby", cercano.Name, contarSeleccionados())
+            end
             statusLabel.TextColor3 = Color3.fromRGB(180, 255, 230)
         else
             establecerObjetivo(cercano)
         end
     else
         establecerObjetivo(nil)
-        statusLabel.Text = "No se encontró jugador"
+        statusLabel.Text = L("no_player")
         statusLabel.TextColor3 = Color3.fromRGB(255, 120, 120)
     end
 end)
@@ -845,20 +1027,20 @@ end)
 btnToggle.MouseButton1Click:Connect(function()
     if teleportEnabled then
         teleportEnabled = false
-        statusLabel.Text = "Status: Off | Objetivo: " .. (jugadorSeleccionado and jugadorSeleccionado.Name or "Ninguno")
+        statusLabel.Text = jugadorSeleccionado and L("off_target", jugadorSeleccionado.Name) or L("status_off")
         statusLabel.TextColor3 = Color3.fromRGB(255, 120, 120)
         restaurarPosicionOriginal()
     else
         if not hayObjetivosActivos() then
-            statusLabel.Text = "¡Selecciona un jugador primero!"
+            statusLabel.Text = L("pick_first")
             statusLabel.TextColor3 = Color3.fromRGB(255, 120, 120)
             return
         end
         teleportEnabled = true
         if seleccionMultipleActiva then
-            statusLabel.Text = "✅ TP visual ON x" .. contarSeleccionados()
+            statusLabel.Text = L("tp_on_multi", contarSeleccionados())
         else
-            statusLabel.Text = "✅ Activo | Objetivo: " .. jugadorSeleccionado.Name
+            statusLabel.Text = L("tp_on_target", jugadorSeleccionado.Name)
         end
         statusLabel.TextColor3 = Color3.fromRGB(180, 255, 230)
     end
@@ -876,28 +1058,28 @@ end)
 -- 📐 REDIMENSIONAR + MINIMIZAR
 -- ==================================================
 local letraA = Instance.new("TextLabel")
-letraA.Size = UDim2.new(1, -28, 0, 16)
-letraA.Position = UDim2.new(0, 6, 1, -16)
+letraA.Size = UDim2.new(1, -28, 0, 14)
+letraA.Position = UDim2.new(0, 6, 1, -14)
 letraA.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
 letraA.BackgroundTransparency = 0.5
 letraA.Text = "A"
 letraA.TextColor3 = Color3.fromRGB(255, 255, 255)
 letraA.Font = Enum.Font.GothamBold
-letraA.TextSize = 12
+letraA.TextSize = 11
 letraA.TextTransparency = 0.3
 letraA.TextXAlignment = Enum.TextXAlignment.Left
 letraA.ZIndex = 12
 letraA.Parent = framePrincipal
 
 local gripResize = Instance.new("TextButton")
-gripResize.Size = UDim2.new(0, 18, 0, 18)
-gripResize.Position = UDim2.new(1, -18, 1, -18)
+gripResize.Size = UDim2.new(0, 16, 0, 16)
+gripResize.Position = UDim2.new(1, -16, 1, -16)
 gripResize.BackgroundColor3 = Color3.fromRGB(90, 90, 90)
 gripResize.BackgroundTransparency = 0.4
 gripResize.Text = "◢"
 gripResize.TextColor3 = Color3.fromRGB(255, 255, 255)
 gripResize.Font = Enum.Font.GothamBold
-gripResize.TextSize = 12
+gripResize.TextSize = 11
 gripResize.Active = true
 gripResize.ZIndex = 20
 gripResize.Parent = framePrincipal
@@ -934,11 +1116,10 @@ UserInputService.InputEnded:Connect(function(input)
     end
 end)
 
-local minimizado = false
 btnMin.MouseButton1Click:Connect(function()
     minimizado = not minimizado
-    local ancho = framePrincipal:GetAttribute("AnchoOriginal")
-    local alto = framePrincipal:GetAttribute("AltoOriginal")
+    local ancho = framePrincipal:GetAttribute("AnchoOriginal") or ANCHO_BASE
+    local alto = framePrincipal:GetAttribute("AltoOriginal") or ALTO_BASE
     if minimizado then
         content.Visible = false
         gripResize.Visible = false
@@ -951,10 +1132,12 @@ btnMin.MouseButton1Click:Connect(function()
         letraA.Visible = true
         framePrincipal.Size = UDim2.new(0, ancho, 0, alto + ALTO_SUPERIOR)
         btnMin.Text = "-"
+        task.defer(ajustarAltura) -- recalcula el alto exacto al reabrir
     end
 end)
 
 task.wait(0.3)
 actualizarListaJugadores()
+task.defer(ajustarAltura)
 
-print("✅ AA.toki v31 (simplificado) cargado correctamente")
+print("✅ AA.toki v33 cargado | idioma:", lang, "(", tostring(LocalPlayer.LocaleId), ")")
