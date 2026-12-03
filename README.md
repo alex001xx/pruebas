@@ -1,5 +1,5 @@
 -- ==================================================
--- 📋 AA.toki | v33 (checkpoint + flotante TP -500; death/abrazo eliminados)
+-- 📋 AA.toki | v34 (checkpoint con seguimiento; flotante con toque/arrastre corregido)
 -- ==================================================
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -354,13 +354,13 @@ btnFlotante.Size = UDim2.new(0, 52, 0, 52)
 btnFlotante.Position = UDim2.new(0.78, 0, 0.5, 0)
 btnFlotante.BackgroundColor3 = BTN_AQUA_ACTIVA
 btnFlotante.BackgroundTransparency = 0
-btnFlotante.AutoButtonColor = true
+btnFlotante.AutoButtonColor = false
 btnFlotante.Text = "⬇️"
 btnFlotante.TextColor3 = Color3.fromRGB(15, 15, 15)
 btnFlotante.Font = Enum.Font.GothamBold
 btnFlotante.TextSize = 18
-btnFlotante.Active = true
-btnFlotante.Draggable = false -- arrastre manual con detección de toque vs clic
+btnFlotante.Active = false -- sin pulsación nativa; la entrada se maneja con UserInputService
+btnFlotante.Draggable = false
 btnFlotante.Visible = false
 btnFlotante.ZIndex = 50
 btnFlotante.Parent = screenGui
@@ -748,36 +748,42 @@ btnFlotanteToggle.MouseButton1Click:Connect(function()
     end
 end)
 
--- Arrastre manual: solo hace TP -500 si fue un toque sin mover el botón
-btnFlotante.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+-- Entrada global: distinguir toque (TP -500) de arrastre (mover el botón)
+local function puntoEnFlotante(p)
+    local pos = btnFlotante.AbsolutePosition
+    local tam = btnFlotante.AbsoluteSize
+    return p.X >= pos.X and p.X <= pos.X + tam.X and p.Y >= pos.Y and p.Y <= pos.Y + tam.Y
+end
+
+UserInputService.InputBegan:Connect(function(input)
+    if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
+    local p = Vector2.new(input.Position.X, input.Position.Y)
+    if puntoEnFlotante(p) then
         flotPresionado = true
         flotArrastrando = false
-        flotPosInicio = Vector2.new(input.Position.X, input.Position.Y)
-        local parentAbs = btnFlotante.Parent.AbsolutePosition
-        flotBtnInicio = btnFlotante.AbsolutePosition - parentAbs
+        flotPosInicio = p
+        flotBtnInicio = btnFlotante.AbsolutePosition - btnFlotante.Parent.AbsolutePosition
     end
 end)
 
-btnFlotante.InputChanged:Connect(function(input)
+UserInputService.InputChanged:Connect(function(input)
     if not flotPresionado then return end
-    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-        local delta = Vector2.new(input.Position.X, input.Position.Y) - flotPosInicio
-        if delta.Magnitude > FLOT_UMBRAL then flotArrastrando = true end
-        if flotArrastrando then
-            btnFlotante.Position = UDim2.new(0, flotBtnInicio.X + delta.X, 0, flotBtnInicio.Y + delta.Y)
-        end
+    if input.UserInputType ~= Enum.UserInputType.MouseMovement and input.UserInputType ~= Enum.UserInputType.Touch then return end
+    local p = Vector2.new(input.Position.X, input.Position.Y)
+    local delta = p - flotPosInicio
+    if delta.Magnitude > FLOT_UMBRAL then flotArrastrando = true end
+    if flotArrastrando then
+        btnFlotante.Position = UDim2.new(0, flotBtnInicio.X + delta.X, 0, flotBtnInicio.Y + delta.Y)
     end
 end)
 
-btnFlotante.InputEnded:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-        if flotPresionado and not flotArrastrando then
-            guardarYTeletransportar()
-        end
-        flotPresionado = false
-        flotArrastrando = false
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
+    if flotPresionado and not flotArrastrando then
+        task.spawn(guardarYTeletransportar)
     end
+    flotPresionado = false
+    flotArrastrando = false
 end)
 
 -- ==================================================
@@ -787,6 +793,7 @@ local checkpointEnabled = false
 local checkpointGroup = nil
 local pivotPart = nil
 local checkpointY = nil
+local checkpointWedges = {}
 
 local function crearCheckpoint()
     local char = LocalPlayer.Character
@@ -795,6 +802,7 @@ local function crearCheckpoint()
     local hum = char:FindFirstChildOfClass("Humanoid")
     local hip = (hum and hum.HipHeight) or 0
     if checkpointGroup then checkpointGroup:Destroy() end
+    checkpointWedges = {}
     checkpointY = hrp.Position.Y - hip - 1
     checkpointGroup = Instance.new("Model")
     checkpointGroup.Name = "TrianguloEquilatero_Checkpoint"
@@ -816,6 +824,7 @@ local function crearCheckpoint()
         wedge.BrickColor = BrickColor.new("Institutional White")
         wedge.CFrame = CFrame.new(posCentral) * CFrame.Angles(0, math.rad(i * 120), 0)
         wedge.Parent = checkpointGroup
+        table.insert(checkpointWedges, wedge)
     end
     checkpointGroup.Parent = workspace
     return true
@@ -828,11 +837,9 @@ local function actualizarCheckpoint()
     if not hrp then return end
     local posCentral = Vector3.new(hrp.Position.X, checkpointY, hrp.Position.Z)
     pivotPart.Position = posCentral
-    local indice = 0
-    for _, parte in ipairs(checkpointGroup:GetChildren()) do
-        if parte:IsA("WedgePart") then
-            parte.CFrame = CFrame.new(posCentral) * CFrame.Angles(0, math.rad(indice * 120), 0)
-            indice = indice + 1
+    for indice, wedge in ipairs(checkpointWedges) do
+        if wedge and wedge.Parent then
+            wedge.CFrame = CFrame.new(posCentral) * CFrame.Angles(0, math.rad((indice - 1) * 120), 0)
         end
     end
 end
@@ -859,6 +866,7 @@ btnCPOff.MouseButton1Click:Connect(function()
     if checkpointGroup then checkpointGroup:Destroy() end
     checkpointGroup = nil
     pivotPart = nil
+    checkpointWedges = {}
     btnCPOn.Text = "📍 CP ON"
     bordeActivo(btnCPOn, false)
     btnCPOff.Text = "📍 CP OFF"
@@ -878,6 +886,7 @@ end)
 local function onCharacterAdded(character)
     character:WaitForChild("Humanoid").Died:Connect(function()
         task.wait(0.5)
+        if checkpointEnabled then return end -- si el checkpoint está ON, él maneja el regreso
         if lastPosition then
             local hrp = character:WaitForChild("HumanoidRootPart", 10)
             if hrp then character:PivotTo(CFrame.new(lastPosition)) end
@@ -957,4 +966,4 @@ end)
 task.wait(0.3)
 actualizarListaJugadores()
 
-print("✅ AA.toki v33 cargado correctamente (checkpoint + flotante TP -500)")
+print("✅ AA.toki v34 cargado correctamente")
