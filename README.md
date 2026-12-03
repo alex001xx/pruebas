@@ -1,5 +1,5 @@
 -- ==================================================
--- 📋 AA.toki | v34 (checkpoint fijo con suelo; flotante TP -500; death/abrazo eliminados)
+-- 📋 AA.toki | v33 (checkpoint + flotante TP -500; death/abrazo eliminados)
 -- ==================================================
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -781,26 +781,12 @@ btnFlotante.InputEnded:Connect(function(input)
 end)
 
 -- ==================================================
--- 📍 CHECKPOINT: lugar fijo con suelo real (raycast) y regreso seguro al revivir
+-- 📍 CHECKPOINT: triángulo que sigue en X/Z y regreso al revivir
 -- ==================================================
 local checkpointEnabled = false
 local checkpointGroup = nil
 local pivotPart = nil
-local checkpointX, checkpointZ, checkpointY = 0, 0, 0
-
-local rayCP = RaycastParams.new()
-rayCP.FilterType = Enum.RaycastFilterType.Exclude
-
--- Busca el suelo real bajo el punto para no reaparecer en el vacío
-local function groundYAt(x, z, yAprox)
-    local filtro = { LocalPlayer.Character }
-    if checkpointGroup then table.insert(filtro, checkpointGroup) end
-    rayCP.FilterDescendantsInstances = filtro
-    local origen = Vector3.new(x, yAprox + 12, z)
-    local resultado = workspace:Raycast(origen, Vector3.new(0, -80, 0), rayCP)
-    if resultado then return resultado.Position.Y end
-    return yAprox
-end
+local checkpointY = nil
 
 local function crearCheckpoint()
     local char = LocalPlayer.Character
@@ -809,9 +795,7 @@ local function crearCheckpoint()
     local hum = char:FindFirstChildOfClass("Humanoid")
     local hip = (hum and hum.HipHeight) or 0
     if checkpointGroup then checkpointGroup:Destroy() end
-    checkpointX = hrp.Position.X
-    checkpointZ = hrp.Position.Z
-    checkpointY = groundYAt(checkpointX, checkpointZ, hrp.Position.Y - hip - 1)
+    checkpointY = hrp.Position.Y - hip - 1
     checkpointGroup = Instance.new("Model")
     checkpointGroup.Name = "TrianguloEquilatero_Checkpoint"
     pivotPart = Instance.new("Part")
@@ -819,7 +803,7 @@ local function crearCheckpoint()
     pivotPart.Anchored = true
     pivotPart.CanCollide = false
     pivotPart.Transparency = 1
-    pivotPart.Position = Vector3.new(checkpointX, checkpointY, checkpointZ)
+    pivotPart.Position = Vector3.new(hrp.Position.X, checkpointY, hrp.Position.Z)
     pivotPart.Parent = checkpointGroup
     checkpointGroup.PrimaryPart = pivotPart
     local posCentral = pivotPart.Position
@@ -839,8 +823,10 @@ end
 
 local function actualizarCheckpoint()
     if not (checkpointEnabled and checkpointGroup and pivotPart) then return end
-    checkpointY = groundYAt(checkpointX, checkpointZ, checkpointY)
-    local posCentral = Vector3.new(checkpointX, checkpointY, checkpointZ)
+    local char = LocalPlayer.Character
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+    local posCentral = Vector3.new(hrp.Position.X, checkpointY, hrp.Position.Z)
     pivotPart.Position = posCentral
     local indice = 0
     for _, parte in ipairs(checkpointGroup:GetChildren()) do
@@ -860,7 +846,7 @@ btnCPOn.MouseButton1Click:Connect(function()
         bordeActivo(btnCPOn, true)
         btnCPOff.Text = "📍 CP OFF"
         bordeActivo(btnCPOff, false)
-        statusLabel.Text = "📍 Checkpoint activo (fijo en el suelo)"
+        statusLabel.Text = "📍 Checkpoint activo"
         statusLabel.TextColor3 = Color3.fromRGB(180, 255, 230)
     else
         statusLabel.Text = "❌ Sin personaje"
@@ -881,26 +867,18 @@ btnCPOff.MouseButton1Click:Connect(function()
     statusLabel.TextColor3 = COLOR_TEXTO
 end)
 
--- Regreso seguro al revivir: reintenta unos frames hasta colocarte sobre el suelo del CP
 LocalPlayer.CharacterAdded:Connect(function(newChar)
-    if not checkpointEnabled then return end
-    task.spawn(function()
-        local newHRP = newChar:WaitForChild("HumanoidRootPart", 5)
-        if not newHRP then return end
-        for _ = 1, 12 do
-            task.wait(0.1)
-            if not newHRP.Parent then return end
-            checkpointY = groundYAt(checkpointX, checkpointZ, checkpointY)
-            newHRP.CFrame = CFrame.new(checkpointX, checkpointY + 3, checkpointZ)
-            newHRP.AssemblyLinearVelocity = Vector3.zero
-        end
-    end)
+    if not (checkpointEnabled and pivotPart) then return end
+    local newHRP = newChar:WaitForChild("HumanoidRootPart", 3)
+    if newHRP then
+        newHRP.CFrame = CFrame.new(pivotPart.Position + Vector3.new(0, 3, 0))
+    end
 end)
 
 local function onCharacterAdded(character)
     character:WaitForChild("Humanoid").Died:Connect(function()
         task.wait(0.5)
-        if lastPosition and not checkpointEnabled then
+        if lastPosition then
             local hrp = character:WaitForChild("HumanoidRootPart", 10)
             if hrp then character:PivotTo(CFrame.new(lastPosition)) end
         end
@@ -979,4 +957,4 @@ end)
 task.wait(0.3)
 actualizarListaJugadores()
 
-print("✅ AA.toki v34 cargado correctamente (checkpoint fijo con suelo + flotante TP -500)")
+print("✅ AA.toki v33 cargado correctamente (checkpoint + flotante TP -500)")
