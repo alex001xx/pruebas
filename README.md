@@ -1,9 +1,10 @@
 -- ==================================================
--- 📋 AA.toki | v37 (escalado de GUI desde pestaña Herramienta)
+-- 📋 AA.toki | v38 (focus de teletransporte+Push; pestañas y minimizar fiables; escala persistente)
 -- ==================================================
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
+local StarterGui = game:GetService("StarterGui")
 local LocalPlayer = Players.LocalPlayer
 local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
 
@@ -26,7 +27,24 @@ local ANCHO_BASE = 280
 local ALTO_BASE = 248
 local MIN_ANCHO = 120
 local MIN_ALTO_FRAME = 56
-local ID_FONDO = "rbxassetid://79902517665758"
+local ID_FONDO = "rbxassetid://90366846639456"
+
+-- Persistencia de la escala de la GUI (writefile/readfile, con pcall; si el executor no los tiene, simplemente no se guarda)
+local CONFIG_ESCALA = "AA_toki_config.txt"
+local function guardarEscala(valor)
+    pcall(function()
+        if typeof(writefile) ~= "function" then return end
+        writefile(CONFIG_ESCALA, tostring(valor))
+    end)
+end
+local function leerEscalaGuardada()
+    local ok, datos = pcall(function()
+        if typeof(readfile) ~= "function" then return nil end
+        return readfile(CONFIG_ESCALA)
+    end)
+    if ok and datos then return tonumber(datos) end
+    return nil
+end
 
 -- ➕ Barra de título + barra de pestañas (Principal / Herramienta)
 local ALTO_TABS = 20
@@ -91,8 +109,8 @@ tituloBarra.ZIndex = 11
 tituloBarra.Parent = barra
 
 local btnMin = Instance.new("TextButton")
-btnMin.Size = UDim2.new(0, 22, 0, 22)
-btnMin.Position = UDim2.new(1, -22, 0, 0)
+btnMin.Size = UDim2.new(0, 26, 0, 22)
+btnMin.Position = UDim2.new(1, -26, 0, 0)
 btnMin.BackgroundColor3 = Color3.fromRGB(80, 80, 80)
 btnMin.BackgroundTransparency = 0.3
 btnMin.Text = "-"
@@ -100,9 +118,11 @@ btnMin.TextColor3 = Color3.fromRGB(255, 255, 255)
 btnMin.Font = Enum.Font.GothamBold
 btnMin.TextSize = 11
 btnMin.ZIndex = 11
+btnMin.Active = true
 btnMin.Parent = barra
 
--- Declaraciones adelantadas (las crea la pestaña Herramienta más abajo)
+-- Declaraciones adelantadas (las crean las pestañas más abajo)
+local content
 local contentHerramienta
 local barraTabs
 local tabActiva = "principal"
@@ -156,23 +176,27 @@ local function resaltarTab(nombre)
     end
 end
 
-btnTabPrincipal.MouseButton1Click:Connect(function()
-    tabActiva = "principal"
-    content.Visible = true
-    contentHerramienta.Visible = false
-    resaltarTab("principal")
+btnTabPrincipal.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        tabActiva = "principal"
+        content.Visible = true
+        contentHerramienta.Visible = false
+        resaltarTab("principal")
+    end
 end)
 
-btnTabHerramienta.MouseButton1Click:Connect(function()
-    tabActiva = "herramienta"
-    content.Visible = false
-    contentHerramienta.Visible = true
-    resaltarTab("herramienta")
+btnTabHerramienta.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        tabActiva = "herramienta"
+        content.Visible = false
+        contentHerramienta.Visible = true
+        resaltarTab("herramienta")
+    end
 end)
 
 resaltarTab("principal")
 
-local content = Instance.new("ScrollingFrame")
+content = Instance.new("ScrollingFrame")
 content.Name = "Content"
 content.BackgroundTransparency = 1
 content.Position = UDim2.new(0, 0, 0, ALTO_SUPERIOR)
@@ -505,9 +529,17 @@ local function aplicarEscalaGUI()
     local factor = math.clamp(v / 100, 0.4, 2.5) -- 40% a 250% para que no se rompa
     txtEscala.Text = tostring(math.floor(factor * 100 + 0.5))
     escalaUIScale.Scale = factor
+    guardarEscala(math.floor(factor * 100 + 0.5))
 end
 
 txtEscala.FocusLost:Connect(aplicarEscalaGUI)
+
+-- Restaurar la escala guardada en la siguiente ejecución
+local escalaGuardada = leerEscalaGuardada()
+if escalaGuardada and escalaGuardada > 0 then
+    txtEscala.Text = tostring(math.floor(escalaGuardada + 0.5))
+    aplicarEscalaGUI()
+end
 
 local letraA = Instance.new("TextLabel")
 letraA.Size = UDim2.new(1, -28, 0, 16)
@@ -602,7 +634,7 @@ local flotPosInicio = Vector2.new()
 local flotBtnInicio = Vector2.new()
 
 local minimizado = false
-btnMin.MouseButton1Click:Connect(function()
+local function alternarMinimizar()
     minimizado = not minimizado
     local ancho = framePrincipal:GetAttribute("AnchoOriginal")
     local alto = framePrincipal:GetAttribute("AltoOriginal")
@@ -627,6 +659,12 @@ btnMin.MouseButton1Click:Connect(function()
         letraA.Visible = true
         framePrincipal.Size = UDim2.new(0, ancho, 0, alto + 22)
         btnMin.Text = "-"
+    end
+end
+
+btnMin.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        alternarMinimizar()
     end
 end)
 
@@ -1198,23 +1236,52 @@ task.wait(0.3)
 actualizarListaJugadores()
 
 -- ==================================================
--- 🔧 FOCUS: cámara apuntando al objetivo; velocidad configurable
+-- 🔧 FOCUS: teletransportarse al objetivo + empujar (Push); velocidad configurable sin límite
 -- ==================================================
 local focusActivo = false
 local focusThread = nil
+local objetivoFocus = nil
+
+local function notificarFocus(titulo, texto, duracion)
+    pcall(function()
+        StarterGui:SetCore("SendNotification", { Title = titulo, Text = texto, Duration = duracion or 2 })
+    end)
+end
+
+local function getRaizJugador(jugador)
+    local char = jugador and jugador.Character
+    return char and char:FindFirstChild("HumanoidRootPart")
+end
+
+local function teletransportarAlObjetivo(target)
+    pcall(function()
+        local miRaiz = getRaizJugador(LocalPlayer)
+        local raizObjetivo = getRaizJugador(target)
+        if miRaiz and raizObjetivo then
+            miRaiz.Velocity = Vector3.new(0, 0, 0)
+            miRaiz.CFrame = raizObjetivo.CFrame + Vector3.new(0, 2, 0)
+        end
+    end)
+end
+
+local function empujarObjetivo(target)
+    pcall(function()
+        local mochila = LocalPlayer:FindFirstChildOfClass("Backpack")
+        local herramienta = (LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Push"))
+            or (mochila and mochila:FindFirstChild("Push"))
+        if herramienta and herramienta:FindFirstChild("PushTool") then
+            herramienta.PushTool:FireServer(target.Character)
+        end
+    end)
+end
 
 local function obtenerObjetivoFocus()
     local nombre = txtFocusName.Text:lower():gsub("^%s+", ""):gsub("%s+$", "")
     if nombre == "" then return nil end
-    for _, plr in ipairs(Players:GetPlayers()) do
-        if plr ~= LocalPlayer and (plr.Name:lower() == nombre or plr.DisplayName:lower() == nombre) then
-            return plr
-        end
-    end
-    for _, plr in ipairs(Players:GetPlayers()) do
-        if plr ~= LocalPlayer then
-            if plr.Name:lower():find(nombre, 1, true) or plr.DisplayName:lower():find(nombre, 1, true) then
-                return plr
+    for _, jugador in ipairs(Players:GetPlayers()) do
+        if jugador ~= LocalPlayer then
+            if jugador.Name:lower():find(nombre, 1, true) or jugador.DisplayName:lower():find(nombre, 1, true) then
+                return jugador
             end
         end
     end
@@ -1227,43 +1294,60 @@ local function obtenerVelocidadFocus()
     return v
 end
 
+local function apagarFocus()
+    focusActivo = false
+    objetivoFocus = nil
+    if focusThread then task.cancel(focusThread); focusThread = nil end
+    btnFocusToggle.Text = "🔧 FOCUS: OFF"
+    btnFocusToggle.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    btnFocusToggle.BackgroundTransparency = 0.85
+    btnFocusToggle.TextColor3 = COLOR_CAFE
+    focusStatus.Text = "Focus: Off"
+    focusStatus.TextColor3 = COLOR_TEXTO
+end
+
 btnFocusToggle.MouseButton1Click:Connect(function()
-    focusActivo = not focusActivo
     if focusActivo then
-        local objetivo = obtenerObjetivoFocus()
-        if not objetivo then
-            focusActivo = false
-            focusStatus.Text = "❌ Escribe un nombre válido"
-            focusStatus.TextColor3 = Color3.fromRGB(255, 120, 120)
-            task.wait(1.2)
-            focusStatus.Text = "Focus: Off"
-            focusStatus.TextColor3 = COLOR_TEXTO
-            return
-        end
-        btnFocusToggle.Text = "🔧 FOCUS: ON"
-        bordeActivo(btnFocusToggle, true)
-        focusStatus.Text = "🔧 Focus ON: " .. objetivo.Name
-        focusStatus.TextColor3 = Color3.fromRGB(180, 255, 230)
-        focusThread = task.spawn(function()
-            while focusActivo do
-                local plr = obtenerObjetivoFocus()
-                local char = plr and plr.Character
-                local hrp = char and char:FindFirstChild("HumanoidRootPart")
-                local camera = workspace.CurrentCamera
-                if hrp and camera then
-                    camera.CFrame = CFrame.new(camera.CFrame.Position, hrp.Position)
-                end
-                task.wait(obtenerVelocidadFocus())
-            end
-        end)
-    else
-        if focusThread then task.cancel(focusThread); focusThread = nil end
-        focusActivo = false
-        btnFocusToggle.Text = "🔧 FOCUS: OFF"
-        bordeActivo(btnFocusToggle, false)
+        apagarFocus()
+        notificarFocus("Focus", "Desactivado", 2)
+        return
+    end
+
+    local objetivo = obtenerObjetivoFocus()
+    if not objetivo then
+        focusStatus.Text = "❌ Jugador no encontrado"
+        focusStatus.TextColor3 = Color3.fromRGB(255, 120, 120)
+        notificarFocus("Error", "Jugador no encontrado", 3)
+        task.wait(1.2)
         focusStatus.Text = "Focus: Off"
         focusStatus.TextColor3 = COLOR_TEXTO
+        return
     end
+
+    objetivoFocus = objetivo
+    focusActivo = true
+    btnFocusToggle.Text = "🔧 FOCUS: ON"
+    btnFocusToggle.BackgroundColor3 = Color3.fromRGB(0, 110, 0)
+    btnFocusToggle.BackgroundTransparency = 0
+    btnFocusToggle.TextColor3 = Color3.fromRGB(255, 255, 255)
+    focusStatus.Text = "🔧 Focus ON: " .. objetivo.Name
+    focusStatus.TextColor3 = Color3.fromRGB(180, 255, 230)
+    notificarFocus("Focus", "Siguiendo a: " .. objetivo.Name, 3)
+
+    focusThread = task.spawn(function()
+        while focusActivo do
+            local target = obtenerObjetivoFocus() or objetivoFocus
+            if target and target.Character and LocalPlayer.Character then
+                teletransportarAlObjetivo(target)
+                empujarObjetivo(target)
+            else
+                apagarFocus()
+                notificarFocus("Focus", "Objetivo no disponible; desactivado", 2)
+                break
+            end
+            task.wait(obtenerVelocidadFocus())
+        end
+    end)
 end)
 
-print("✅ AA.toki v37 cargado correctamente")
+print("✅ AA.toki v38 cargado correctamente")
