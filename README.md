@@ -1,5 +1,5 @@
 -- ==================================================
--- 📋 AA.toki | v34 (checkpoint con seguimiento; flotante con toque/arrastre corregido)
+-- 📋 AA.toki | v35 (pestaña Herramienta con Focus configurable)
 -- ==================================================
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -28,8 +28,9 @@ local MIN_ANCHO = 150
 local MIN_ALTO_FRAME = 70
 local ID_FONDO = "rbxassetid://79902517665758"
 
--- ➕ Alto de la barra de título (pestañas eliminadas)
-local ALTO_SUPERIOR = 22
+-- ➕ Barra de título + barra de pestañas (Principal / Herramienta)
+local ALTO_TABS = 24
+local ALTO_SUPERIOR = 22 + ALTO_TABS
 
 local screenGui = Instance.new("ScreenGui")
 screenGui.Name = "AA.toki"
@@ -47,7 +48,7 @@ framePrincipal.Active = true
 framePrincipal.Draggable = true
 framePrincipal.ClipsDescendants = true
 framePrincipal:SetAttribute("AnchoOriginal", ANCHO_BASE)
-framePrincipal:SetAttribute("AltoOriginal", ALTO_BASE)
+framePrincipal:SetAttribute("AltoOriginal", ALTO_BASE + ALTO_TABS)
 
 local bgImage = Instance.new("ImageLabel")
 bgImage.Name = "BackgroundImage"
@@ -95,6 +96,75 @@ btnMin.TextSize = 13
 btnMin.ZIndex = 11
 btnMin.Parent = barra
 
+-- Declaraciones adelantadas (las crea la pestaña Herramienta más abajo)
+local contentHerramienta
+local barraTabs
+local tabActiva = "principal"
+
+-- ==================================================
+-- BARRA DE PESTAÑAS: Principal / Herramienta
+-- ==================================================
+barraTabs = Instance.new("Frame")
+barraTabs.Size = UDim2.new(1, 0, 0, ALTO_TABS)
+barraTabs.Position = UDim2.new(0, 0, 0, 22)
+barraTabs.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+barraTabs.BackgroundTransparency = 0.4
+barraTabs.BorderSizePixel = 0
+barraTabs.ZIndex = 10
+barraTabs.Parent = framePrincipal
+
+local function crearBotonTab(texto, escalaX)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(0.5, -3, 1, -4)
+    b.Position = UDim2.new(escalaX, 1, 0, 2)
+    b.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+    b.BackgroundTransparency = 0.25
+    b.Text = texto
+    b.TextColor3 = COLOR_TEXTO
+    b.Font = Enum.Font.GothamBold
+    b.TextSize = 11
+    b.ZIndex = 11
+    b.Parent = barraTabs
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 4)
+    return b
+end
+
+local btnTabPrincipal = crearBotonTab("📋 Principal", 0)
+local btnTabHerramienta = crearBotonTab("🔧 Herramienta", 0.5)
+
+local function resaltarTab(nombre)
+    if nombre == "principal" then
+        btnTabPrincipal.BackgroundColor3 = BTN_AQUA_ACTIVA
+        btnTabPrincipal.BackgroundTransparency = 0
+        btnTabPrincipal.TextColor3 = Color3.fromRGB(15, 15, 15)
+        btnTabHerramienta.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+        btnTabHerramienta.BackgroundTransparency = 0.25
+        btnTabHerramienta.TextColor3 = COLOR_TEXTO
+    else
+        btnTabHerramienta.BackgroundColor3 = BTN_AQUA_ACTIVA
+        btnTabHerramienta.BackgroundTransparency = 0
+        btnTabHerramienta.TextColor3 = Color3.fromRGB(15, 15, 15)
+        btnTabPrincipal.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+        btnTabPrincipal.BackgroundTransparency = 0.25
+        btnTabPrincipal.TextColor3 = COLOR_TEXTO
+    end
+end
+
+btnTabPrincipal.MouseButton1Click:Connect(function()
+    tabActiva = "principal"
+    content.Visible = true
+    contentHerramienta.Visible = false
+    resaltarTab("principal")
+end)
+
+btnTabHerramienta.MouseButton1Click:Connect(function()
+    tabActiva = "herramienta"
+    content.Visible = false
+    contentHerramienta.Visible = true
+    resaltarTab("herramienta")
+end)
+
+resaltarTab("principal")
 
 local content = Instance.new("ScrollingFrame")
 content.Name = "Content"
@@ -284,6 +354,113 @@ uiListLayout.SortOrder = Enum.SortOrder.Name
 uiListLayout.Padding = UDim.new(0, 6)
 uiListLayout.Parent = scrollingFrame
 
+-- ==================================================
+-- 🔧 PESTAÑA HERRAMIENTA: FOCUS
+-- ==================================================
+contentHerramienta = Instance.new("ScrollingFrame")
+contentHerramienta.Name = "Herramienta"
+contentHerramienta.BackgroundTransparency = 1
+contentHerramienta.Position = UDim2.new(0, 0, 0, ALTO_SUPERIOR)
+contentHerramienta.Size = UDim2.new(1, 0, 1, -ALTO_SUPERIOR)
+contentHerramienta.ClipsDescendants = true
+contentHerramienta.BorderSizePixel = 0
+contentHerramienta.ScrollBarThickness = 0
+contentHerramienta.ScrollBarImageTransparency = 1
+contentHerramienta.ScrollingDirection = Enum.ScrollingDirection.Y
+contentHerramienta.AutomaticCanvasSize = Enum.AutomaticSize.Y
+contentHerramienta.CanvasSize = UDim2.new(0, 0, 0, 0)
+contentHerramienta.ZIndex = 2
+contentHerramienta.Visible = false
+contentHerramienta.Parent = framePrincipal
+
+local padH = Instance.new("UIPadding")
+padH.PaddingTop = UDim.new(0, 8)
+padH.PaddingBottom = UDim.new(0, 12)
+padH.PaddingLeft = UDim.new(0, 8)
+padH.PaddingRight = UDim.new(0, 8)
+padH.Parent = contentHerramienta
+
+local layoutH = Instance.new("UIListLayout")
+layoutH.FillDirection = Enum.FillDirection.Vertical
+layoutH.HorizontalAlignment = Enum.HorizontalAlignment.Center
+layoutH.SortOrder = Enum.SortOrder.LayoutOrder
+layoutH.Padding = UDim.new(0, 6)
+layoutH.Parent = contentHerramienta
+
+local focusStatus = Instance.new("TextLabel")
+focusStatus.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+focusStatus.BackgroundTransparency = 0.5
+focusStatus.Size = UDim2.new(1, 0, 0, 24)
+focusStatus.LayoutOrder = 1
+focusStatus.Text = "Focus: Off"
+focusStatus.TextColor3 = COLOR_TEXTO
+focusStatus.Font = Enum.Font.Gotham
+focusStatus.TextSize = 11
+focusStatus.Parent = contentHerramienta
+
+local lblFocusName = Instance.new("TextLabel")
+lblFocusName.BackgroundTransparency = 1
+lblFocusName.Size = UDim2.new(1, 0, 0, 16)
+lblFocusName.LayoutOrder = 2
+lblFocusName.Text = "🎯 Objetivo (nombre de usuario o apodo)"
+lblFocusName.TextColor3 = Color3.fromRGB(230, 230, 230)
+lblFocusName.Font = Enum.Font.GothamBold
+lblFocusName.TextSize = 10
+lblFocusName.TextXAlignment = Enum.TextXAlignment.Left
+lblFocusName.Parent = contentHerramienta
+
+local txtFocusName = Instance.new("TextBox")
+txtFocusName.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+txtFocusName.BackgroundTransparency = 0.3
+txtFocusName.Size = UDim2.new(1, 0, 0, 30)
+txtFocusName.LayoutOrder = 3
+txtFocusName.Text = ""
+txtFocusName.PlaceholderText = "Ej: Usuario o @apodo"
+txtFocusName.PlaceholderColor3 = Color3.fromRGB(140, 140, 140)
+txtFocusName.TextColor3 = COLOR_TEXTO
+txtFocusName.Font = Enum.Font.Gotham
+txtFocusName.TextSize = 12
+txtFocusName.ClearTextOnFocus = false
+txtFocusName.TextXAlignment = Enum.TextXAlignment.Left
+txtFocusName.Parent = contentHerramienta
+Instance.new("UICorner", txtFocusName).CornerRadius = UDim.new(0, 4)
+
+local lblFocusVel = Instance.new("TextLabel")
+lblFocusVel.BackgroundTransparency = 1
+lblFocusVel.Size = UDim2.new(1, 0, 0, 16)
+lblFocusVel.LayoutOrder = 4
+lblFocusVel.Text = "⚡ Velocidad (segundos por foco; más bajo = más rápido)"
+lblFocusVel.TextColor3 = Color3.fromRGB(230, 230, 230)
+lblFocusVel.Font = Enum.Font.GothamBold
+lblFocusVel.TextSize = 10
+lblFocusVel.TextXAlignment = Enum.TextXAlignment.Left
+lblFocusVel.Parent = contentHerramienta
+
+local txtFocusVel = Instance.new("TextBox")
+txtFocusVel.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+txtFocusVel.BackgroundTransparency = 0.3
+txtFocusVel.Size = UDim2.new(1, 0, 0, 30)
+txtFocusVel.LayoutOrder = 5
+txtFocusVel.Text = "0.15"
+txtFocusVel.PlaceholderText = "0.15"
+txtFocusVel.PlaceholderColor3 = Color3.fromRGB(140, 140, 140)
+txtFocusVel.TextColor3 = COLOR_TEXTO
+txtFocusVel.Font = Enum.Font.Gotham
+txtFocusVel.TextSize = 12
+txtFocusVel.ClearTextOnFocus = false
+txtFocusVel.TextXAlignment = Enum.TextXAlignment.Left
+txtFocusVel.Parent = contentHerramienta
+Instance.new("UICorner", txtFocusVel).CornerRadius = UDim.new(0, 4)
+
+local btnFocusToggle = Instance.new("TextButton")
+btnFocusToggle.Size = UDim2.new(1, 0, 0, 34)
+btnFocusToggle.LayoutOrder = 6
+btnFocusToggle.Text = "🔧 FOCUS: OFF"
+btnFocusToggle.Font = Enum.Font.GothamBold
+btnFocusToggle.TextSize = 12
+btnFocusToggle.ZIndex = 3
+btnFocusToggle.Parent = contentHerramienta
+estilizarBoton(btnFocusToggle)
 
 local letraA = Instance.new("TextLabel")
 letraA.Size = UDim2.new(1, -28, 0, 16)
@@ -333,7 +510,7 @@ UserInputService.InputChanged:Connect(function(input)
         local nuevoAlto = math.max(MIN_ALTO_FRAME, inicioTamano.Y + delta.Y)
         framePrincipal.Size = UDim2.new(0, nuevoAncho, 0, nuevoAlto)
         framePrincipal:SetAttribute("AnchoOriginal", nuevoAncho)
-        framePrincipal:SetAttribute("AltoOriginal", nuevoAlto - 22)
+        framePrincipal:SetAttribute("AltoOriginal", nuevoAlto - 22 - ALTO_TABS)
     end
 end)
 
@@ -384,12 +561,21 @@ btnMin.MouseButton1Click:Connect(function()
     local alto = framePrincipal:GetAttribute("AltoOriginal")
     if minimizado then
         content.Visible = false
+        contentHerramienta.Visible = false
+        barraTabs.Visible = false
         gripResize.Visible = false
         letraA.Visible = false
         framePrincipal.Size = UDim2.new(0, ancho, 0, 22)
         btnMin.Text = "+"
     else
-        content.Visible = true
+        barraTabs.Visible = true
+        if tabActiva == "principal" then
+            content.Visible = true
+            contentHerramienta.Visible = false
+        else
+            content.Visible = false
+            contentHerramienta.Visible = true
+        end
         gripResize.Visible = true
         letraA.Visible = true
         framePrincipal.Size = UDim2.new(0, ancho, 0, alto + 22)
@@ -964,4 +1150,74 @@ end)
 task.wait(0.3)
 actualizarListaJugadores()
 
-print("✅ AA.toki v34 cargado correctamente")
+-- ==================================================
+-- 🔧 FOCUS: cámara apuntando al objetivo; velocidad configurable
+-- ==================================================
+local focusActivo = false
+local focusThread = nil
+
+local function obtenerObjetivoFocus()
+    local nombre = txtFocusName.Text:lower():gsub("^%s+", ""):gsub("%s+$", "")
+    if nombre == "" then return nil end
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LocalPlayer and (plr.Name:lower() == nombre or plr.DisplayName:lower() == nombre) then
+            return plr
+        end
+    end
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LocalPlayer then
+            if plr.Name:lower():find(nombre, 1, true) or plr.DisplayName:lower():find(nombre, 1, true) then
+                return plr
+            end
+        end
+    end
+    return nil
+end
+
+local function obtenerVelocidadFocus()
+    local v = tonumber(txtFocusVel.Text)
+    if not v or v <= 0 then return 0.15 end
+    if v > 5 then v = 5 end
+    return v
+end
+
+btnFocusToggle.MouseButton1Click:Connect(function()
+    focusActivo = not focusActivo
+    if focusActivo then
+        local objetivo = obtenerObjetivoFocus()
+        if not objetivo then
+            focusActivo = false
+            focusStatus.Text = "❌ Escribe un nombre válido"
+            focusStatus.TextColor3 = Color3.fromRGB(255, 120, 120)
+            task.wait(1.2)
+            focusStatus.Text = "Focus: Off"
+            focusStatus.TextColor3 = COLOR_TEXTO
+            return
+        end
+        btnFocusToggle.Text = "🔧 FOCUS: ON"
+        bordeActivo(btnFocusToggle, true)
+        focusStatus.Text = "🔧 Focus ON: " .. objetivo.Name
+        focusStatus.TextColor3 = Color3.fromRGB(180, 255, 230)
+        focusThread = task.spawn(function()
+            while focusActivo do
+                local plr = obtenerObjetivoFocus()
+                local char = plr and plr.Character
+                local hrp = char and char:FindFirstChild("HumanoidRootPart")
+                local camera = workspace.CurrentCamera
+                if hrp and camera then
+                    camera.CFrame = CFrame.new(camera.CFrame.Position, hrp.Position)
+                end
+                task.wait(obtenerVelocidadFocus())
+            end
+        end)
+    else
+        if focusThread then task.cancel(focusThread); focusThread = nil end
+        focusActivo = false
+        btnFocusToggle.Text = "🔧 FOCUS: OFF"
+        bordeActivo(btnFocusToggle, false)
+        focusStatus.Text = "Focus: Off"
+        focusStatus.TextColor3 = COLOR_TEXTO
+    end
+end)
+
+print("✅ AA.toki v35 cargado correctamente")
