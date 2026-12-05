@@ -384,14 +384,12 @@ btnMin.MouseButton1Click:Connect(function()
     local alto = framePrincipal:GetAttribute("AltoOriginal")
     if minimizado then
         content.Visible = false
-        btnFlotante.Visible = false
         gripResize.Visible = false
         letraA.Visible = false
         framePrincipal.Size = UDim2.new(0, ancho, 0, 22)
         btnMin.Text = "+"
     else
         content.Visible = true
-        if flotanteActivo then btnFlotante.Visible = true end
         gripResize.Visible = true
         letraA.Visible = true
         framePrincipal.Size = UDim2.new(0, ancho, 0, alto + 22)
