@@ -1,5 +1,5 @@
 -- ==================================================
--- 📋 AA.toki | v35 (pestaña Herramienta con Focus configurable)
+-- 📋 AA.toki | v37 (escalado de GUI desde pestaña Herramienta)
 -- ==================================================
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -22,14 +22,14 @@ local COLOR_TU = Color3.fromRGB(50, 80, 100)
 local COLOR_MULTI = Color3.fromRGB(30, 100, 85) -- resaltado selección múltiple (verde/agua)
 
 local DISTANCIA_TP_GUARDADO = -500
-local ANCHO_BASE = 340
-local ALTO_BASE = 288
-local MIN_ANCHO = 150
-local MIN_ALTO_FRAME = 70
+local ANCHO_BASE = 280
+local ALTO_BASE = 248
+local MIN_ANCHO = 120
+local MIN_ALTO_FRAME = 56
 local ID_FONDO = "rbxassetid://79902517665758"
 
 -- ➕ Barra de título + barra de pestañas (Principal / Herramienta)
-local ALTO_TABS = 24
+local ALTO_TABS = 20
 local ALTO_SUPERIOR = 22 + ALTO_TABS
 
 local screenGui = Instance.new("ScreenGui")
@@ -49,6 +49,12 @@ framePrincipal.Draggable = true
 framePrincipal.ClipsDescendants = true
 framePrincipal:SetAttribute("AnchoOriginal", ANCHO_BASE)
 framePrincipal:SetAttribute("AltoOriginal", ALTO_BASE + ALTO_TABS)
+
+-- Escala global de la GUI (TextBox en pestaña Herramienta)
+local escalaUIScale = Instance.new("UIScale")
+escalaUIScale.Name = "EscalaGUI"
+escalaUIScale.Scale = 1
+escalaUIScale.Parent = framePrincipal
 
 local bgImage = Instance.new("ImageLabel")
 bgImage.Name = "BackgroundImage"
@@ -79,7 +85,7 @@ tituloBarra.BackgroundTransparency = 1
 tituloBarra.Text = "AA.toki"
 tituloBarra.TextColor3 = COLOR_TEXTO
 tituloBarra.Font = Enum.Font.GothamBold
-tituloBarra.TextSize = 11
+tituloBarra.TextSize = 10
 tituloBarra.TextXAlignment = Enum.TextXAlignment.Left
 tituloBarra.ZIndex = 11
 tituloBarra.Parent = barra
@@ -92,7 +98,7 @@ btnMin.BackgroundTransparency = 0.3
 btnMin.Text = "-"
 btnMin.TextColor3 = Color3.fromRGB(255, 255, 255)
 btnMin.Font = Enum.Font.GothamBold
-btnMin.TextSize = 13
+btnMin.TextSize = 11
 btnMin.ZIndex = 11
 btnMin.Parent = barra
 
@@ -259,17 +265,17 @@ end
 local statusLabel = Instance.new("TextLabel")
 statusLabel.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
 statusLabel.BackgroundTransparency = 0.5
-statusLabel.Size = UDim2.new(1, 0, 0, 24)
+statusLabel.Size = UDim2.new(1, 0, 0, 20)
 statusLabel.LayoutOrder = 1
 statusLabel.Text = "Status: Off | Objetivo: Ninguno"
 statusLabel.TextColor3 = COLOR_TEXTO
 statusLabel.Font = Enum.Font.Gotham
-statusLabel.TextSize = 11
+statusLabel.TextSize = 10
 statusLabel.Parent = content
 
 local filaManual = Instance.new("Frame")
 filaManual.BackgroundTransparency = 1
-filaManual.Size = UDim2.new(1, 0, 0, 30)
+filaManual.Size = UDim2.new(1, 0, 0, 26)
 filaManual.LayoutOrder = 2
 filaManual.Parent = content
 
@@ -283,51 +289,51 @@ txtManual.PlaceholderText = "Usuario o apodo..."
 txtManual.PlaceholderColor3 = Color3.fromRGB(140, 140, 140)
 txtManual.TextColor3 = COLOR_TEXTO
 txtManual.Font = Enum.Font.Gotham
-txtManual.TextSize = 12
+txtManual.TextSize = 10
 txtManual.ClearTextOnFocus = false
 txtManual.TextXAlignment = Enum.TextXAlignment.Left
 txtManual.Parent = filaManual
 Instance.new("UICorner", txtManual).CornerRadius = UDim.new(0, 4)
 
 local btnManualOK = Instance.new("TextButton")
-btnManualOK.Size = UDim2.new(0, 70, 1, 0)
-btnManualOK.Position = UDim2.new(1, -70, 0, 0)
+btnManualOK.Size = UDim2.new(0, 58, 1, 0)
+btnManualOK.Position = UDim2.new(1, -58, 0, 0)
 btnManualOK.Text = "✓ OK"
 btnManualOK.Font = Enum.Font.GothamBold
-btnManualOK.TextSize = 11
+btnManualOK.TextSize = 9
 btnManualOK.ZIndex = 3
 btnManualOK.Parent = filaManual
 estilizarBoton(btnManualOK)
 
-local btnSeleccionarCercano, btnToggleLista = filaDosBotones(3, 32, "🔍 Cercano", "📋 Lista", 10)
+local btnSeleccionarCercano, btnToggleLista = filaDosBotones(3, 26, "🔍 Cercano", "📋 Lista", 9)
 
 -- ☑️ SELECCIÓN MÚLTIPLE (va antes del botón Activar)
 local btnSeleccionMultiple = Instance.new("TextButton")
-btnSeleccionMultiple.Size = UDim2.new(1, 0, 0, 34)
+btnSeleccionMultiple.Size = UDim2.new(1, 0, 0, 28)
 btnSeleccionMultiple.LayoutOrder = 4
 btnSeleccionMultiple.Text = "☑️ SELECCIÓN MÚLTIPLE: OFF"
 btnSeleccionMultiple.Font = Enum.Font.GothamBold
-btnSeleccionMultiple.TextSize = 12
+btnSeleccionMultiple.TextSize = 10
 btnSeleccionMultiple.ZIndex = 3
 btnSeleccionMultiple.Parent = content
 estilizarBoton(btnSeleccionMultiple)
 
 -- ▶️ FILA DOBLE: ACTIVAR (TP visual) + TP -500
-local btnToggle, btnTPGuardar = filaDosBotones(5, 34, "✅ ACTIVAR", "💾 TP -500", 11)
+local btnToggle, btnTPGuardar = filaDosBotones(5, 28, "✅ ACTIVAR", "💾 TP -500", 10)
 
 -- 🎯 TOGGLE DEL BOTÓN FLOTANTE (al activarse aparece un botón pequeño que hace el mismo TP -500)
 local btnFlotanteToggle = Instance.new("TextButton")
-btnFlotanteToggle.Size = UDim2.new(1, 0, 0, 34)
+btnFlotanteToggle.Size = UDim2.new(1, 0, 0, 28)
 btnFlotanteToggle.LayoutOrder = 6
 btnFlotanteToggle.Text = "🎯 FLOTANTE TP: OFF"
 btnFlotanteToggle.Font = Enum.Font.GothamBold
-btnFlotanteToggle.TextSize = 12
+btnFlotanteToggle.TextSize = 10
 btnFlotanteToggle.ZIndex = 3
 btnFlotanteToggle.Parent = content
 estilizarBoton(btnFlotanteToggle)
 
 -- 📍 CHECKPOINT (fila doble: encender / apagar y destruir el checkpoint)
-local btnCPOn, btnCPOff = filaDosBotones(7, 34, "📍 CP ON", "📍 CP OFF", 10)
+local btnCPOn, btnCPOff = filaDosBotones(7, 28, "📍 CP ON", "📍 CP OFF", 9)
 
 local areaLista = Instance.new("Frame")
 areaLista.Name = "AreaLista"
@@ -390,12 +396,12 @@ layoutH.Parent = contentHerramienta
 local focusStatus = Instance.new("TextLabel")
 focusStatus.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
 focusStatus.BackgroundTransparency = 0.5
-focusStatus.Size = UDim2.new(1, 0, 0, 24)
+focusStatus.Size = UDim2.new(1, 0, 0, 20)
 focusStatus.LayoutOrder = 1
 focusStatus.Text = "Focus: Off"
 focusStatus.TextColor3 = COLOR_TEXTO
 focusStatus.Font = Enum.Font.Gotham
-focusStatus.TextSize = 11
+focusStatus.TextSize = 10
 focusStatus.Parent = contentHerramienta
 
 local lblFocusName = Instance.new("TextLabel")
@@ -405,21 +411,21 @@ lblFocusName.LayoutOrder = 2
 lblFocusName.Text = "🎯 Objetivo (nombre de usuario o apodo)"
 lblFocusName.TextColor3 = Color3.fromRGB(230, 230, 230)
 lblFocusName.Font = Enum.Font.GothamBold
-lblFocusName.TextSize = 10
+lblFocusName.TextSize = 9
 lblFocusName.TextXAlignment = Enum.TextXAlignment.Left
 lblFocusName.Parent = contentHerramienta
 
 local txtFocusName = Instance.new("TextBox")
 txtFocusName.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
 txtFocusName.BackgroundTransparency = 0.3
-txtFocusName.Size = UDim2.new(1, 0, 0, 30)
+txtFocusName.Size = UDim2.new(1, 0, 0, 26)
 txtFocusName.LayoutOrder = 3
 txtFocusName.Text = ""
 txtFocusName.PlaceholderText = "Ej: Usuario o @apodo"
 txtFocusName.PlaceholderColor3 = Color3.fromRGB(140, 140, 140)
 txtFocusName.TextColor3 = COLOR_TEXTO
 txtFocusName.Font = Enum.Font.Gotham
-txtFocusName.TextSize = 12
+txtFocusName.TextSize = 10
 txtFocusName.ClearTextOnFocus = false
 txtFocusName.TextXAlignment = Enum.TextXAlignment.Left
 txtFocusName.Parent = contentHerramienta
@@ -429,38 +435,79 @@ local lblFocusVel = Instance.new("TextLabel")
 lblFocusVel.BackgroundTransparency = 1
 lblFocusVel.Size = UDim2.new(1, 0, 0, 16)
 lblFocusVel.LayoutOrder = 4
-lblFocusVel.Text = "⚡ Velocidad (segundos por foco; más bajo = más rápido)"
+lblFocusVel.Text = "⚡ Velocidad (segundos por foco; sin límite; más bajo = más rápido)"
 lblFocusVel.TextColor3 = Color3.fromRGB(230, 230, 230)
 lblFocusVel.Font = Enum.Font.GothamBold
-lblFocusVel.TextSize = 10
+lblFocusVel.TextSize = 9
 lblFocusVel.TextXAlignment = Enum.TextXAlignment.Left
 lblFocusVel.Parent = contentHerramienta
 
 local txtFocusVel = Instance.new("TextBox")
 txtFocusVel.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
 txtFocusVel.BackgroundTransparency = 0.3
-txtFocusVel.Size = UDim2.new(1, 0, 0, 30)
+txtFocusVel.Size = UDim2.new(1, 0, 0, 26)
 txtFocusVel.LayoutOrder = 5
-txtFocusVel.Text = "0.15"
-txtFocusVel.PlaceholderText = "0.15"
+txtFocusVel.Text = "0.2"
+txtFocusVel.PlaceholderText = "0.2"
 txtFocusVel.PlaceholderColor3 = Color3.fromRGB(140, 140, 140)
 txtFocusVel.TextColor3 = COLOR_TEXTO
 txtFocusVel.Font = Enum.Font.Gotham
-txtFocusVel.TextSize = 12
+txtFocusVel.TextSize = 10
 txtFocusVel.ClearTextOnFocus = false
 txtFocusVel.TextXAlignment = Enum.TextXAlignment.Left
 txtFocusVel.Parent = contentHerramienta
 Instance.new("UICorner", txtFocusVel).CornerRadius = UDim.new(0, 4)
 
 local btnFocusToggle = Instance.new("TextButton")
-btnFocusToggle.Size = UDim2.new(1, 0, 0, 34)
+btnFocusToggle.Size = UDim2.new(1, 0, 0, 28)
 btnFocusToggle.LayoutOrder = 6
 btnFocusToggle.Text = "🔧 FOCUS: OFF"
 btnFocusToggle.Font = Enum.Font.GothamBold
-btnFocusToggle.TextSize = 12
+btnFocusToggle.TextSize = 10
 btnFocusToggle.ZIndex = 3
 btnFocusToggle.Parent = contentHerramienta
 estilizarBoton(btnFocusToggle)
+
+local lblEscala = Instance.new("TextLabel")
+lblEscala.BackgroundTransparency = 1
+lblEscala.Size = UDim2.new(1, 0, 0, 16)
+lblEscala.LayoutOrder = 7
+lblEscala.Text = "🔍 Tamaño de la GUI (%) y botones"
+lblEscala.TextColor3 = Color3.fromRGB(230, 230, 230)
+lblEscala.Font = Enum.Font.GothamBold
+lblEscala.TextSize = 9
+lblEscala.TextXAlignment = Enum.TextXAlignment.Left
+lblEscala.Parent = contentHerramienta
+
+local txtEscala = Instance.new("TextBox")
+txtEscala.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+txtEscala.BackgroundTransparency = 0.3
+txtEscala.Size = UDim2.new(1, 0, 0, 24)
+txtEscala.LayoutOrder = 8
+txtEscala.Text = "100"
+txtEscala.PlaceholderText = "100"
+txtEscala.PlaceholderColor3 = Color3.fromRGB(140, 140, 140)
+txtEscala.TextColor3 = COLOR_TEXTO
+txtEscala.Font = Enum.Font.Gotham
+txtEscala.TextSize = 10
+txtEscala.ClearTextOnFocus = false
+txtEscala.TextXAlignment = Enum.TextXAlignment.Left
+txtEscala.Parent = contentHerramienta
+Instance.new("UICorner", txtEscala).CornerRadius = UDim.new(0, 4)
+
+local function aplicarEscalaGUI()
+    local v = tonumber(txtEscala.Text)
+    if not v or v <= 0 then
+        txtEscala.Text = "100"
+        escalaUIScale.Scale = 1
+        return
+    end
+    local factor = math.clamp(v / 100, 0.4, 2.5) -- 40% a 250% para que no se rompa
+    txtEscala.Text = tostring(math.floor(factor * 100 + 0.5))
+    escalaUIScale.Scale = factor
+end
+
+txtEscala.FocusLost:Connect(aplicarEscalaGUI)
 
 local letraA = Instance.new("TextLabel")
 letraA.Size = UDim2.new(1, -28, 0, 16)
@@ -477,14 +524,14 @@ letraA.ZIndex = 12
 letraA.Parent = framePrincipal
 
 local gripResize = Instance.new("TextButton")
-gripResize.Size = UDim2.new(0, 18, 0, 18)
+gripResize.Size = UDim2.new(0, 16, 0, 16)
 gripResize.Position = UDim2.new(1, -18, 1, -18)
 gripResize.BackgroundColor3 = Color3.fromRGB(90, 90, 90)
 gripResize.BackgroundTransparency = 0.4
 gripResize.Text = "◢"
 gripResize.TextColor3 = Color3.fromRGB(255, 255, 255)
 gripResize.Font = Enum.Font.GothamBold
-gripResize.TextSize = 12
+gripResize.TextSize = 10
 gripResize.Active = true
 gripResize.ZIndex = 20
 gripResize.Parent = framePrincipal
@@ -527,7 +574,7 @@ end)
 local flotanteActivo = false
 local btnFlotante = Instance.new("TextButton")
 btnFlotante.Name = "BotonFlotanteTP"
-btnFlotante.Size = UDim2.new(0, 52, 0, 52)
+btnFlotante.Size = UDim2.new(0, 42, 0, 42)
 btnFlotante.Position = UDim2.new(0.78, 0, 0.5, 0)
 btnFlotante.BackgroundColor3 = BTN_AQUA_ACTIVA
 btnFlotante.BackgroundTransparency = 0
@@ -535,7 +582,7 @@ btnFlotante.AutoButtonColor = false
 btnFlotante.Text = "⬇️"
 btnFlotante.TextColor3 = Color3.fromRGB(15, 15, 15)
 btnFlotante.Font = Enum.Font.GothamBold
-btnFlotante.TextSize = 18
+btnFlotante.TextSize = 15
 btnFlotante.Active = false -- sin pulsación nativa; la entrada se maneja con UserInputService
 btnFlotante.Draggable = false
 btnFlotante.Visible = false
@@ -709,7 +756,7 @@ function actualizarListaJugadores()
     local listaJugadores = Players:GetPlayers()
     for _, plr in ipairs(listaJugadores) do
         local playerEntry = Instance.new("Frame")
-        playerEntry.Size = UDim2.new(1, 0, 0, 38)
+        playerEntry.Size = UDim2.new(1, 0, 0, 30)
         playerEntry.BackgroundColor3 = (jugadorSeleccionado == plr) and COLOR_SELECCIONADO or (plr == LocalPlayer and COLOR_TU or COLOR_ENTRY)
         playerEntry.BackgroundTransparency = 0.2
         playerEntry.BorderSizePixel = 0
@@ -723,7 +770,7 @@ function actualizarListaJugadores()
         nameLabel.Text = plr.DisplayName .. " (@" .. plr.Name .. ")" .. (plr == LocalPlayer and "  • TÚ" or "")
         nameLabel.TextColor3 = COLOR_TEXTO
         nameLabel.Font = Enum.Font.GothamSemibold
-        nameLabel.TextSize = 13
+        nameLabel.TextSize = 11
         nameLabel.TextXAlignment = Enum.TextXAlignment.Left
         nameLabel.Parent = playerEntry
         -- 🖱️ Detección CLIC vs SCROLL: sólo selecciona al SOLTAR y si no hubo arrastre.
@@ -757,7 +804,7 @@ function actualizarListaJugadores()
         end)
     end
     refrescarColoresLista() -- aplicar ✓ / color a los ya seleccionados
-    scrollingFrame.CanvasSize = UDim2.new(0, 0, 0, #listaJugadores * 44)
+    scrollingFrame.CanvasSize = UDim2.new(0, 0, 0, #listaJugadores * 36)
 end
 
 Players.PlayerAdded:Connect(function(plr)
@@ -1089,8 +1136,8 @@ btnToggleLista.MouseButton1Click:Connect(function()
     local altoBase = framePrincipal:GetAttribute("AltoOriginal") or ALTO_BASE
     framePrincipal:SetAttribute("AnchoOriginal", ancho)
     if listaAbierta then
-        areaLista.Size = UDim2.new(1, 0, 0, 245)
-        framePrincipal.Size = UDim2.new(0, ancho, 0, altoBase + 22 + 245)
+        areaLista.Size = UDim2.new(1, 0, 0, 180)
+        framePrincipal.Size = UDim2.new(0, ancho, 0, altoBase + 22 + 180)
         btnToggleLista.Text = "📋 Cerrar"
         actualizarListaJugadores()
     else
@@ -1176,8 +1223,7 @@ end
 
 local function obtenerVelocidadFocus()
     local v = tonumber(txtFocusVel.Text)
-    if not v or v <= 0 then return 0.15 end
-    if v > 5 then v = 5 end
+    if not v or v <= 0 then return 0.2 end
     return v
 end
 
@@ -1220,4 +1266,4 @@ btnFocusToggle.MouseButton1Click:Connect(function()
     end
 end)
 
-print("✅ AA.toki v35 cargado correctamente")
+print("✅ AA.toki v37 cargado correctamente")
