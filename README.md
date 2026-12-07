@@ -27,7 +27,7 @@ local ANCHO_BASE = 280
 local ALTO_BASE = 248
 local MIN_ANCHO = 120
 local MIN_ALTO_FRAME = 56
-local ID_FONDO = "rbxassetid://104489993662142"
+local ID_FONDO = "rbxassetid://100835150583303"
 
 -- Persistencia de la escala de la GUI (writefile/readfile, con pcall; si el executor no los tiene, simplemente no se guarda)
 local CONFIG_ESCALA = "AA_toki_config.txt"
