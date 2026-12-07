@@ -10,7 +10,7 @@ local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
 
 local COLOR_TEXTO = Color3.fromRGB(230, 230, 230)
 local COLOR_BARRA = Color3.fromRGB(35, 35, 35)
-local TRANSPARENCIA_BARRA = 0.50
+local TRANSPARENCIA_BARRA = 0.90
 
 local BTN_AQUA_ACTIVA = Color3.fromRGB(120, 240, 210)
 local COLOR_CAFE = Color3.fromRGB(75, 48, 22)
