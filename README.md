@@ -1,10 +1,11 @@
 -- ==================================================
--- 📋 AA.toki | v32 (2 PESTAÑAS: COMBATE + ADICIONALES · scooter incorporado)
+-- 📋 AA.toki | v36 (2 pestañas · scooter · ESCALA GUI 10–200% guardada)
 -- ==================================================
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local HttpService = game:GetService("HttpService")
 local LocalPlayer = Players.LocalPlayer
 local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
 
@@ -32,6 +33,8 @@ local ALTO_TITULO = 22
 local ALTO_TABS = 28
 local ALTO_SUPERIOR = ALTO_TITULO + ALTO_TABS
 
+local ESCALA_MIN, ESCALA_MAX, ESCALA_POR_DEFECTO = 10, 200, 50
+
 local screenGui = Instance.new("ScreenGui")
 screenGui.Name = "AA.toki"
 screenGui.Parent = PlayerGui
@@ -49,6 +52,60 @@ framePrincipal.Draggable = true
 framePrincipal.ClipsDescendants = true
 framePrincipal:SetAttribute("AnchoOriginal", ANCHO_BASE)
 framePrincipal:SetAttribute("AltoOriginal", ALTO_BASE)
+
+-- 🎚️ ESCALA: UIScale para ventana + botones
+local uiScale = Instance.new("UIScale")
+uiScale.Name = "EscalaUI"
+uiScale.Parent = framePrincipal
+
+local CONFIG_FILE = "AA_toki_config.json"
+local textosBase = {}
+local textosRegistrados = false
+local escalaActual = ESCALA_POR_DEFECTO
+
+local function registrarTextos()
+    if textosRegistrados then return end
+    textosRegistrados = true
+    for _, obj in ipairs(framePrincipal:GetDescendants()) do
+        if (obj:IsA("TextButton") or obj:IsA("TextLabel") or obj:IsA("TextBox")) and obj.TextSize and obj.TextSize > 0 then
+            textosBase[obj] = obj.TextSize
+        end
+    end
+end
+
+local function guardarConfig(pct)
+    if typeof(writefile) ~= "function" then return end
+    pcall(function()
+        writefile(CONFIG_FILE, HttpService:JSONEncode({ escala = pct }))
+    end)
+end
+
+local function leerConfig()
+    if typeof(readfile) ~= "function" then return ESCALA_POR_DEFECTO end
+    local ok, data = pcall(readfile, CONFIG_FILE)
+    if ok and type(data) == "string" and data ~= "" then
+        local ok2, tbl = pcall(function() return HttpService:JSONDecode(data) end)
+        if ok2 and type(tbl) == "table" and type(tbl.escala) == "number" then
+            return math.clamp(math.floor(tbl.escala + 0.5), ESCALA_MIN, ESCALA_MAX)
+        end
+    end
+    return ESCALA_POR_DEFECTO
+end
+
+local function aplicarEscala(pct)
+    registrarTextos()
+    pct = math.clamp(math.floor(tonumber(pct) or ESCALA_POR_DEFECTO + 0.5), ESCALA_MIN, ESCALA_MAX)
+    escalaActual = pct
+    local factor = pct / 100
+    uiScale.Scale = factor
+    for obj, base in pairs(textosBase) do
+        if obj and obj.Parent then
+            obj.TextSize = math.max(6, math.floor(base * factor + 0.5))
+        end
+    end
+    guardarConfig(pct)
+    return pct
+end
 
 local bgImage = Instance.new("ImageLabel")
 bgImage.Name = "BackgroundImage"
@@ -285,6 +342,19 @@ local function separador(orden, texto)
     return s
 end
 
+local function separadorAdic(orden, texto)
+    local s = Instance.new("TextLabel")
+    s.BackgroundTransparency = 1
+    s.Size = UDim2.new(1, 0, 0, 14)
+    s.LayoutOrder = orden
+    s.Text = texto
+    s.TextColor3 = Color3.fromRGB(230, 230, 230)
+    s.Font = Enum.Font.GothamBold
+    s.TextSize = 10
+    s.Parent = contentAdicionales
+    return s
+end
+
 -- ==================================================
 -- ⚔️ BOTONES DE COMBATE
 -- ==================================================
@@ -394,7 +464,7 @@ uiListLayout.Padding = UDim.new(0, 6)
 uiListLayout.Parent = scrollingFrame
 
 -- ==================================================
--- ➕ BOTONES DE ADICIONALES (Scooter)
+-- ➕ BOTONES DE ADICIONALES (Scooter + ESCALA)
 -- ==================================================
 local infoScooter = Instance.new("TextLabel")
 infoScooter.BackgroundTransparency = 1
@@ -416,6 +486,59 @@ btnScooter.TextSize = 13
 btnScooter.ZIndex = 3
 btnScooter.Parent = contentAdicionales
 estilizarBoton(btnScooter)
+
+-- 🎚️ ESCALA GUI (10–200%)
+separadorAdic(3, "── 🎚️ ESCALA GUI (10–200%) ──")
+
+local filaEscala = Instance.new("Frame")
+filaEscala.BackgroundTransparency = 1
+filaEscala.Size = UDim2.new(1, 0, 0, 32)
+filaEscala.LayoutOrder = 4
+filaEscala.Parent = contentAdicionales
+
+local txtEscala = Instance.new("TextBox")
+txtEscala.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+txtEscala.BackgroundTransparency = 0.3
+txtEscala.Size = UDim2.new(1, -75, 1, 0)
+txtEscala.Position = UDim2.new(0, 0, 0, 0)
+txtEscala.Text = tostring(ESCALA_POR_DEFECTO)
+txtEscala.PlaceholderText = "50"
+txtEscala.PlaceholderColor3 = Color3.fromRGB(140, 140, 140)
+txtEscala.TextColor3 = COLOR_TEXTO
+txtEscala.Font = Enum.Font.GothamBold
+txtEscala.TextSize = 12
+txtEscala.ClearTextOnFocus = false
+txtEscala.TextXAlignment = Enum.TextXAlignment.Center
+txtEscala.Parent = filaEscala
+Instance.new("UICorner", txtEscala).CornerRadius = UDim.new(0, 4)
+
+local btnEscalaOK = Instance.new("TextButton")
+btnEscalaOK.Size = UDim2.new(0, 70, 1, 0)
+btnEscalaOK.Position = UDim2.new(1, -70, 0, 0)
+btnEscalaOK.Text = "✅ Fijar"
+btnEscalaOK.Font = Enum.Font.GothamBold
+btnEscalaOK.TextSize = 11
+btnEscalaOK.ZIndex = 3
+btnEscalaOK.Parent = filaEscala
+estilizarBoton(btnEscalaOK)
+
+local notaEscala = Instance.new("TextLabel")
+notaEscala.BackgroundTransparency = 1
+notaEscala.Size = UDim2.new(1, 0, 0, 28)
+notaEscala.LayoutOrder = 5
+notaEscala.Text = "Empieza en 50% (chico). Rango 10–200%.\nSe guarda sola. Toca Enter o ✅ Fijar."
+notaEscala.TextColor3 = Color3.fromRGB(180, 180, 180)
+notaEscala.Font = Enum.Font.Gotham
+notaEscala.TextSize = 9
+notaEscala.TextWrapped = true
+notaEscala.Parent = contentAdicionales
+
+local function aplicarEscalaDesdeInput()
+    local fija = aplicarEscala(tonumber(txtEscala.Text))
+    txtEscala.Text = tostring(fija)
+end
+btnEscalaOK.MouseButton1Click:Connect(aplicarEscalaDesdeInput)
+txtEscala.FocusLost:Connect(function(enter) if enter then aplicarEscalaDesdeInput() end end)
 
 local letraA = Instance.new("TextLabel")
 letraA.Size = UDim2.new(1, -28, 0, 16)
@@ -823,7 +946,7 @@ local function restaurarPosicionOriginal()
 end
 
 -- ==================================================
--- 🖤 HITBOX (como antes: RenderStepped cada frame)
+-- 🖤 HITBOX (RenderStepped cada frame)
 -- ==================================================
 local function buscarObjetivoHitbox()
     if jugadorSeleccionado and jugadorSeleccionado ~= LocalPlayer then return jugadorSeleccionado end
@@ -1117,4 +1240,7 @@ end)
 task.wait(0.3)
 actualizarListaJugadores()
 
-print("✅ AA.toki v32 (2 pestañas + scooter) cargado correctamente")
+-- 🎚️ Cargar la escala guardada (o 50% por defecto)
+txtEscala.Text = tostring(aplicarEscala(leerConfig()))
+
+print("✅ AA.toki v36 (escala GUI 10–200% guardada) cargado correctamente")
