@@ -1,10 +1,10 @@
 -- ==================================================
--- 📋 AA.toki | v39 (fix: TP -500 solo al tocar el botón flotante visible)
+-- 📋 AA.toki | v32 (2 PESTAÑAS: COMBATE + ADICIONALES · scooter incorporado)
 -- ==================================================
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
-local StarterGui = game:GetService("StarterGui")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local LocalPlayer = Players.LocalPlayer
 local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
 
@@ -20,35 +20,17 @@ local COLOR_FONDO_LISTA = Color3.fromRGB(25, 25, 25)
 local COLOR_SELECCIONADO = Color3.fromRGB(60, 60, 60)
 local COLOR_ENTRY = Color3.fromRGB(40, 40, 40)
 local COLOR_TU = Color3.fromRGB(50, 80, 100)
-local COLOR_MULTI = Color3.fromRGB(30, 100, 85) -- resaltado selección múltiple (verde/agua)
 
+local TAMANO_HITBOX = 100000
 local DISTANCIA_TP_GUARDADO = -500
-local ANCHO_BASE = 280
-local ALTO_BASE = 248
-local MIN_ANCHO = 120
-local MIN_ALTO_FRAME = 56
+local ANCHO_BASE = 340
+local ALTO_BASE = 352
+local MIN_ANCHO = 150
+local MIN_ALTO_FRAME = 70
 local ID_FONDO = "rbxassetid://79902517665758"
-
--- Persistencia de la escala de la GUI (writefile/readfile, con pcall; si el executor no los tiene, simplemente no se guarda)
-local CONFIG_ESCALA = "AA_toki_config.txt"
-local function guardarEscala(valor)
-    pcall(function()
-        if typeof(writefile) ~= "function" then return end
-        writefile(CONFIG_ESCALA, tostring(valor))
-    end)
-end
-local function leerEscalaGuardada()
-    local ok, datos = pcall(function()
-        if typeof(readfile) ~= "function" then return nil end
-        return readfile(CONFIG_ESCALA)
-    end)
-    if ok and datos then return tonumber(datos) end
-    return nil
-end
-
--- ➕ Barra de título + barra de pestañas (Principal / Herramienta)
-local ALTO_TABS = 20
-local ALTO_SUPERIOR = 22 + ALTO_TABS
+local ALTO_TITULO = 22
+local ALTO_TABS = 28
+local ALTO_SUPERIOR = ALTO_TITULO + ALTO_TABS
 
 local screenGui = Instance.new("ScreenGui")
 screenGui.Name = "AA.toki"
@@ -66,13 +48,7 @@ framePrincipal.Active = true
 framePrincipal.Draggable = true
 framePrincipal.ClipsDescendants = true
 framePrincipal:SetAttribute("AnchoOriginal", ANCHO_BASE)
-framePrincipal:SetAttribute("AltoOriginal", ALTO_BASE + ALTO_TABS)
-
--- Escala global de la GUI (TextBox en pestaña Herramienta)
-local escalaUIScale = Instance.new("UIScale")
-escalaUIScale.Name = "EscalaGUI"
-escalaUIScale.Scale = 1
-escalaUIScale.Parent = framePrincipal
+framePrincipal:SetAttribute("AltoOriginal", ALTO_BASE)
 
 local bgImage = Instance.new("ImageLabel")
 bgImage.Name = "BackgroundImage"
@@ -88,7 +64,7 @@ bgImage.Selectable = false
 bgImage.Parent = framePrincipal
 
 local barra = Instance.new("Frame")
-barra.Size = UDim2.new(1, 0, 0, 22)
+barra.Size = UDim2.new(1, 0, 0, ALTO_TITULO)
 barra.BackgroundColor3 = COLOR_BARRA
 barra.BackgroundTransparency = TRANSPARENCIA_BARRA
 barra.BorderSizePixel = 1
@@ -103,101 +79,58 @@ tituloBarra.BackgroundTransparency = 1
 tituloBarra.Text = "AA.toki"
 tituloBarra.TextColor3 = COLOR_TEXTO
 tituloBarra.Font = Enum.Font.GothamBold
-tituloBarra.TextSize = 10
+tituloBarra.TextSize = 11
 tituloBarra.TextXAlignment = Enum.TextXAlignment.Left
 tituloBarra.ZIndex = 11
 tituloBarra.Parent = barra
 
 local btnMin = Instance.new("TextButton")
-btnMin.Size = UDim2.new(0, 26, 0, 22)
-btnMin.Position = UDim2.new(1, -26, 0, 0)
+btnMin.Size = UDim2.new(0, 22, 0, 22)
+btnMin.Position = UDim2.new(1, -22, 0, 0)
 btnMin.BackgroundColor3 = Color3.fromRGB(80, 80, 80)
 btnMin.BackgroundTransparency = 0.3
 btnMin.Text = "-"
 btnMin.TextColor3 = Color3.fromRGB(255, 255, 255)
 btnMin.Font = Enum.Font.GothamBold
-btnMin.TextSize = 11
+btnMin.TextSize = 13
 btnMin.ZIndex = 11
-btnMin.Active = true
 btnMin.Parent = barra
 
--- Declaraciones adelantadas (las crean las pestañas más abajo)
-local content
-local contentHerramienta
-local barraTabs
-local tabActiva = "principal"
+-- ==================================================
+-- 📑 PESTAÑAS (COMBATE / ADICIONALES)
+-- ==================================================
+local barraTab = Instance.new("Frame")
+barraTab.Size = UDim2.new(1, 0, 0, ALTO_TABS)
+barraTab.Position = UDim2.new(0, 0, 0, ALTO_TITULO)
+barraTab.BackgroundTransparency = 1
+barraTab.ZIndex = 10
+barraTab.Parent = framePrincipal
+
+local tabCombate = Instance.new("TextButton")
+tabCombate.Size = UDim2.new(0.5, -2, 1, -4)
+tabCombate.Position = UDim2.new(0, 0, 0, 2)
+tabCombate.Text = "⚔️ COMBATE"
+tabCombate.Font = Enum.Font.GothamBold
+tabCombate.TextSize = 11
+tabCombate.TextColor3 = COLOR_CAFE
+tabCombate.ZIndex = 11
+tabCombate.Parent = barraTab
+
+local tabAdicionales = Instance.new("TextButton")
+tabAdicionales.Size = UDim2.new(0.5, -2, 1, -4)
+tabAdicionales.Position = UDim2.new(0.5, 2, 0, 2)
+tabAdicionales.Text = "➕ ADICIONALES"
+tabAdicionales.Font = Enum.Font.GothamBold
+tabAdicionales.TextSize = 11
+tabAdicionales.TextColor3 = COLOR_CAFE
+tabAdicionales.ZIndex = 11
+tabAdicionales.Parent = barraTab
 
 -- ==================================================
--- BARRA DE PESTAÑAS: Principal / Herramienta
+-- 📄 CONTENIDO: PESTAÑA COMBATE
 -- ==================================================
-barraTabs = Instance.new("Frame")
-barraTabs.Size = UDim2.new(1, 0, 0, ALTO_TABS)
-barraTabs.Position = UDim2.new(0, 0, 0, 22)
-barraTabs.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
-barraTabs.BackgroundTransparency = 0.4
-barraTabs.BorderSizePixel = 0
-barraTabs.ZIndex = 10
-barraTabs.Parent = framePrincipal
-
-local function crearBotonTab(texto, escalaX)
-    local b = Instance.new("TextButton")
-    b.Size = UDim2.new(0.5, -3, 1, -4)
-    b.Position = UDim2.new(escalaX, 1, 0, 2)
-    b.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
-    b.BackgroundTransparency = 0.25
-    b.Text = texto
-    b.TextColor3 = COLOR_TEXTO
-    b.Font = Enum.Font.GothamBold
-    b.TextSize = 11
-    b.ZIndex = 11
-    b.Parent = barraTabs
-    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 4)
-    return b
-end
-
-local btnTabPrincipal = crearBotonTab("📋 Principal", 0)
-local btnTabHerramienta = crearBotonTab("🔧 Herramienta", 0.5)
-
-local function resaltarTab(nombre)
-    if nombre == "principal" then
-        btnTabPrincipal.BackgroundColor3 = BTN_AQUA_ACTIVA
-        btnTabPrincipal.BackgroundTransparency = 0
-        btnTabPrincipal.TextColor3 = Color3.fromRGB(15, 15, 15)
-        btnTabHerramienta.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
-        btnTabHerramienta.BackgroundTransparency = 0.25
-        btnTabHerramienta.TextColor3 = COLOR_TEXTO
-    else
-        btnTabHerramienta.BackgroundColor3 = BTN_AQUA_ACTIVA
-        btnTabHerramienta.BackgroundTransparency = 0
-        btnTabHerramienta.TextColor3 = Color3.fromRGB(15, 15, 15)
-        btnTabPrincipal.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
-        btnTabPrincipal.BackgroundTransparency = 0.25
-        btnTabPrincipal.TextColor3 = COLOR_TEXTO
-    end
-end
-
-btnTabPrincipal.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-        tabActiva = "principal"
-        content.Visible = true
-        contentHerramienta.Visible = false
-        resaltarTab("principal")
-    end
-end)
-
-btnTabHerramienta.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-        tabActiva = "herramienta"
-        content.Visible = false
-        contentHerramienta.Visible = true
-        resaltarTab("herramienta")
-    end
-end)
-
-resaltarTab("principal")
-
-content = Instance.new("ScrollingFrame")
-content.Name = "Content"
+local content = Instance.new("ScrollingFrame")
+content.Name = "Combate"
 content.BackgroundTransparency = 1
 content.Position = UDim2.new(0, 0, 0, ALTO_SUPERIOR)
 content.Size = UDim2.new(1, 0, 1, -ALTO_SUPERIOR)
@@ -224,6 +157,39 @@ layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 layout.SortOrder = Enum.SortOrder.LayoutOrder
 layout.Padding = UDim.new(0, 6)
 layout.Parent = content
+
+-- ==================================================
+-- 📄 CONTENIDO: PESTAÑA ADICIONALES
+-- ==================================================
+local contentAdicionales = Instance.new("ScrollingFrame")
+contentAdicionales.Name = "Adicionales"
+contentAdicionales.BackgroundTransparency = 1
+contentAdicionales.Position = UDim2.new(0, 0, 0, ALTO_SUPERIOR)
+contentAdicionales.Size = UDim2.new(1, 0, 1, -ALTO_SUPERIOR)
+contentAdicionales.ClipsDescendants = true
+contentAdicionales.BorderSizePixel = 0
+contentAdicionales.ScrollBarThickness = 0
+contentAdicionales.ScrollBarImageTransparency = 1
+contentAdicionales.ScrollingDirection = Enum.ScrollingDirection.Y
+contentAdicionales.AutomaticCanvasSize = Enum.AutomaticSize.Y
+contentAdicionales.CanvasSize = UDim2.new(0, 0, 0, 0)
+contentAdicionales.ZIndex = 2
+contentAdicionales.Visible = false
+contentAdicionales.Parent = framePrincipal
+
+local pad2 = Instance.new("UIPadding")
+pad2.PaddingTop = UDim.new(0, 8)
+pad2.PaddingBottom = UDim.new(0, 12)
+pad2.PaddingLeft = UDim.new(0, 8)
+pad2.PaddingRight = UDim.new(0, 8)
+pad2.Parent = contentAdicionales
+
+local layout2 = Instance.new("UIListLayout")
+layout2.FillDirection = Enum.FillDirection.Vertical
+layout2.HorizontalAlignment = Enum.HorizontalAlignment.Center
+layout2.SortOrder = Enum.SortOrder.LayoutOrder
+layout2.Padding = UDim.new(0, 6)
+layout2.Parent = contentAdicionales
 
 local function estilizarBoton(btn)
     btn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
@@ -254,6 +220,26 @@ local function bordeActivo(btn, activo)
         stroke.Thickness = 1.5
     end
 end
+
+estilizarBoton(tabCombate)
+estilizarBoton(tabAdicionales)
+
+local function mostrarTab(cual)
+    if cual == "combate" then
+        content.Visible = true
+        contentAdicionales.Visible = false
+        bordeActivo(tabCombate, true)
+        bordeActivo(tabAdicionales, false)
+    else
+        content.Visible = false
+        contentAdicionales.Visible = true
+        bordeActivo(tabCombate, false)
+        bordeActivo(tabAdicionales, true)
+    end
+end
+tabCombate.MouseButton1Click:Connect(function() mostrarTab("combate") end)
+tabAdicionales.MouseButton1Click:Connect(function() mostrarTab("adicionales") end)
+mostrarTab("combate")
 
 local function filaDosBotones(orden, alto, txtA, txtB, tamTexto)
     tamTexto = tamTexto or 11
@@ -286,20 +272,36 @@ local function filaDosBotones(orden, alto, txtA, txtB, tamTexto)
     return bA, bB
 end
 
+local function separador(orden, texto)
+    local s = Instance.new("TextLabel")
+    s.BackgroundTransparency = 1
+    s.Size = UDim2.new(1, 0, 0, 14)
+    s.LayoutOrder = orden
+    s.Text = texto
+    s.TextColor3 = Color3.fromRGB(230, 230, 230)
+    s.Font = Enum.Font.GothamBold
+    s.TextSize = 10
+    s.Parent = content
+    return s
+end
+
+-- ==================================================
+-- ⚔️ BOTONES DE COMBATE
+-- ==================================================
 local statusLabel = Instance.new("TextLabel")
 statusLabel.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
 statusLabel.BackgroundTransparency = 0.5
-statusLabel.Size = UDim2.new(1, 0, 0, 20)
+statusLabel.Size = UDim2.new(1, 0, 0, 24)
 statusLabel.LayoutOrder = 1
 statusLabel.Text = "Status: Off | Objetivo: Ninguno"
 statusLabel.TextColor3 = COLOR_TEXTO
 statusLabel.Font = Enum.Font.Gotham
-statusLabel.TextSize = 10
+statusLabel.TextSize = 11
 statusLabel.Parent = content
 
 local filaManual = Instance.new("Frame")
 filaManual.BackgroundTransparency = 1
-filaManual.Size = UDim2.new(1, 0, 0, 26)
+filaManual.Size = UDim2.new(1, 0, 0, 30)
 filaManual.LayoutOrder = 2
 filaManual.Parent = content
 
@@ -313,56 +315,63 @@ txtManual.PlaceholderText = "Usuario o apodo..."
 txtManual.PlaceholderColor3 = Color3.fromRGB(140, 140, 140)
 txtManual.TextColor3 = COLOR_TEXTO
 txtManual.Font = Enum.Font.Gotham
-txtManual.TextSize = 10
+txtManual.TextSize = 12
 txtManual.ClearTextOnFocus = false
 txtManual.TextXAlignment = Enum.TextXAlignment.Left
 txtManual.Parent = filaManual
 Instance.new("UICorner", txtManual).CornerRadius = UDim.new(0, 4)
 
 local btnManualOK = Instance.new("TextButton")
-btnManualOK.Size = UDim2.new(0, 58, 1, 0)
-btnManualOK.Position = UDim2.new(1, -58, 0, 0)
+btnManualOK.Size = UDim2.new(0, 70, 1, 0)
+btnManualOK.Position = UDim2.new(1, -70, 0, 0)
 btnManualOK.Text = "✓ OK"
 btnManualOK.Font = Enum.Font.GothamBold
-btnManualOK.TextSize = 9
+btnManualOK.TextSize = 11
 btnManualOK.ZIndex = 3
 btnManualOK.Parent = filaManual
 estilizarBoton(btnManualOK)
 
-local btnSeleccionarCercano, btnToggleLista = filaDosBotones(3, 26, "🔍 Cercano", "📋 Lista", 9)
+local btnSeleccionarCercano, btnToggleLista = filaDosBotones(3, 32, "🔍 Cercano", "📋 Lista", 10)
 
--- ☑️ SELECCIÓN MÚLTIPLE (va antes del botón Activar)
-local btnSeleccionMultiple = Instance.new("TextButton")
-btnSeleccionMultiple.Size = UDim2.new(1, 0, 0, 28)
-btnSeleccionMultiple.LayoutOrder = 4
-btnSeleccionMultiple.Text = "☑️ SELECCIÓN MÚLTIPLE: OFF"
-btnSeleccionMultiple.Font = Enum.Font.GothamBold
-btnSeleccionMultiple.TextSize = 10
-btnSeleccionMultiple.ZIndex = 3
-btnSeleccionMultiple.Parent = content
-estilizarBoton(btnSeleccionMultiple)
+local btnToggle = Instance.new("TextButton")
+btnToggle.Size = UDim2.new(1, 0, 0, 38)
+btnToggle.LayoutOrder = 4
+btnToggle.Text = "✅ ACTIVAR"
+btnToggle.Font = Enum.Font.GothamBold
+btnToggle.TextSize = 13
+btnToggle.ZIndex = 3
+btnToggle.Parent = content
+estilizarBoton(btnToggle)
 
--- ▶️ FILA DOBLE: ACTIVAR (TP visual) + TP -500
-local btnToggle, btnTPGuardar = filaDosBotones(5, 28, "✅ ACTIVAR", "💾 TP -500", 10)
+separador(5, "── 🖤 HITBOX EXPANDER (100K) ──")
+local hitboxToggle = Instance.new("TextButton")
+hitboxToggle.Size = UDim2.new(1, 0, 0, 34)
+hitboxToggle.LayoutOrder = 6
+hitboxToggle.Text = "HITBOX: OFF"
+hitboxToggle.Font = Enum.Font.GothamBold
+hitboxToggle.TextSize = 13
+hitboxToggle.ZIndex = 3
+hitboxToggle.Parent = content
+estilizarBoton(hitboxToggle)
 
--- 🎯 TOGGLE DEL BOTÓN FLOTANTE (al activarse aparece un botón pequeño que hace el mismo TP -500)
-local btnFlotanteToggle = Instance.new("TextButton")
-btnFlotanteToggle.Size = UDim2.new(1, 0, 0, 28)
-btnFlotanteToggle.LayoutOrder = 6
-btnFlotanteToggle.Text = "🎯 FLOTANTE TP: OFF"
-btnFlotanteToggle.Font = Enum.Font.GothamBold
-btnFlotanteToggle.TextSize = 10
-btnFlotanteToggle.ZIndex = 3
-btnFlotanteToggle.Parent = content
-estilizarBoton(btnFlotanteToggle)
+local btnAutopisar, btnAutoagarre = filaDosBotones(7, 34, "⚡ AUTOPISAR: OFF", "🫵 AGARRE: OFF", 9)
 
--- 📍 CHECKPOINT (fila doble: encender / apagar y destruir el checkpoint)
-local btnCPOn, btnCPOff = filaDosBotones(7, 28, "📍 CP ON", "📍 CP OFF", 9)
+local btnTPGuardar, btnDeath = filaDosBotones(8, 34, "💾 TP -500", "💀 DEATH 0.8s", 10)
+
+local btnAbrazo = Instance.new("TextButton")
+btnAbrazo.Size = UDim2.new(1, 0, 0, 34)
+btnAbrazo.LayoutOrder = 9
+btnAbrazo.Text = "🎯 ABRAZO BUG"
+btnAbrazo.Font = Enum.Font.GothamBold
+btnAbrazo.TextSize = 12
+btnAbrazo.ZIndex = 3
+btnAbrazo.Parent = content
+estilizarBoton(btnAbrazo)
 
 local areaLista = Instance.new("Frame")
 areaLista.Name = "AreaLista"
 areaLista.Size = UDim2.new(1, 0, 0, 0)
-areaLista.LayoutOrder = 11
+areaLista.LayoutOrder = 10
 areaLista.BackgroundTransparency = 1
 areaLista.Parent = content
 
@@ -385,161 +394,28 @@ uiListLayout.Padding = UDim.new(0, 6)
 uiListLayout.Parent = scrollingFrame
 
 -- ==================================================
--- 🔧 PESTAÑA HERRAMIENTA: FOCUS
+-- ➕ BOTONES DE ADICIONALES (Scooter)
 -- ==================================================
-contentHerramienta = Instance.new("ScrollingFrame")
-contentHerramienta.Name = "Herramienta"
-contentHerramienta.BackgroundTransparency = 1
-contentHerramienta.Position = UDim2.new(0, 0, 0, ALTO_SUPERIOR)
-contentHerramienta.Size = UDim2.new(1, 0, 1, -ALTO_SUPERIOR)
-contentHerramienta.ClipsDescendants = true
-contentHerramienta.BorderSizePixel = 0
-contentHerramienta.ScrollBarThickness = 0
-contentHerramienta.ScrollBarImageTransparency = 1
-contentHerramienta.ScrollingDirection = Enum.ScrollingDirection.Y
-contentHerramienta.AutomaticCanvasSize = Enum.AutomaticSize.Y
-contentHerramienta.CanvasSize = UDim2.new(0, 0, 0, 0)
-contentHerramienta.ZIndex = 2
-contentHerramienta.Visible = false
-contentHerramienta.Parent = framePrincipal
+local infoScooter = Instance.new("TextLabel")
+infoScooter.BackgroundTransparency = 1
+infoScooter.Size = UDim2.new(1, 0, 0, 30)
+infoScooter.LayoutOrder = 1
+infoScooter.Text = "Equipa sola la scooter\nde tu mochila"
+infoScooter.TextColor3 = COLOR_TEXTO
+infoScooter.Font = Enum.Font.Gotham
+infoScooter.TextSize = 10
+infoScooter.TextWrapped = true
+infoScooter.Parent = contentAdicionales
 
-local padH = Instance.new("UIPadding")
-padH.PaddingTop = UDim.new(0, 8)
-padH.PaddingBottom = UDim.new(0, 12)
-padH.PaddingLeft = UDim.new(0, 8)
-padH.PaddingRight = UDim.new(0, 8)
-padH.Parent = contentHerramienta
-
-local layoutH = Instance.new("UIListLayout")
-layoutH.FillDirection = Enum.FillDirection.Vertical
-layoutH.HorizontalAlignment = Enum.HorizontalAlignment.Center
-layoutH.SortOrder = Enum.SortOrder.LayoutOrder
-layoutH.Padding = UDim.new(0, 6)
-layoutH.Parent = contentHerramienta
-
-local focusStatus = Instance.new("TextLabel")
-focusStatus.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-focusStatus.BackgroundTransparency = 0.5
-focusStatus.Size = UDim2.new(1, 0, 0, 20)
-focusStatus.LayoutOrder = 1
-focusStatus.Text = "Focus: Off"
-focusStatus.TextColor3 = COLOR_TEXTO
-focusStatus.Font = Enum.Font.Gotham
-focusStatus.TextSize = 10
-focusStatus.Parent = contentHerramienta
-
-local lblFocusName = Instance.new("TextLabel")
-lblFocusName.BackgroundTransparency = 1
-lblFocusName.Size = UDim2.new(1, 0, 0, 16)
-lblFocusName.LayoutOrder = 2
-lblFocusName.Text = "🎯 Objetivo (nombre de usuario o apodo)"
-lblFocusName.TextColor3 = Color3.fromRGB(230, 230, 230)
-lblFocusName.Font = Enum.Font.GothamBold
-lblFocusName.TextSize = 9
-lblFocusName.TextXAlignment = Enum.TextXAlignment.Left
-lblFocusName.Parent = contentHerramienta
-
-local txtFocusName = Instance.new("TextBox")
-txtFocusName.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
-txtFocusName.BackgroundTransparency = 0.3
-txtFocusName.Size = UDim2.new(1, 0, 0, 26)
-txtFocusName.LayoutOrder = 3
-txtFocusName.Text = ""
-txtFocusName.PlaceholderText = "Ej: Usuario o @apodo"
-txtFocusName.PlaceholderColor3 = Color3.fromRGB(140, 140, 140)
-txtFocusName.TextColor3 = COLOR_TEXTO
-txtFocusName.Font = Enum.Font.Gotham
-txtFocusName.TextSize = 10
-txtFocusName.ClearTextOnFocus = false
-txtFocusName.TextXAlignment = Enum.TextXAlignment.Left
-txtFocusName.Parent = contentHerramienta
-Instance.new("UICorner", txtFocusName).CornerRadius = UDim.new(0, 4)
-
-local lblFocusVel = Instance.new("TextLabel")
-lblFocusVel.BackgroundTransparency = 1
-lblFocusVel.Size = UDim2.new(1, 0, 0, 16)
-lblFocusVel.LayoutOrder = 4
-lblFocusVel.Text = "⚡ Velocidad (segundos por foco; sin límite; más bajo = más rápido)"
-lblFocusVel.TextColor3 = Color3.fromRGB(230, 230, 230)
-lblFocusVel.Font = Enum.Font.GothamBold
-lblFocusVel.TextSize = 9
-lblFocusVel.TextXAlignment = Enum.TextXAlignment.Left
-lblFocusVel.Parent = contentHerramienta
-
-local txtFocusVel = Instance.new("TextBox")
-txtFocusVel.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
-txtFocusVel.BackgroundTransparency = 0.3
-txtFocusVel.Size = UDim2.new(1, 0, 0, 26)
-txtFocusVel.LayoutOrder = 5
-txtFocusVel.Text = "0.2"
-txtFocusVel.PlaceholderText = "0.2"
-txtFocusVel.PlaceholderColor3 = Color3.fromRGB(140, 140, 140)
-txtFocusVel.TextColor3 = COLOR_TEXTO
-txtFocusVel.Font = Enum.Font.Gotham
-txtFocusVel.TextSize = 10
-txtFocusVel.ClearTextOnFocus = false
-txtFocusVel.TextXAlignment = Enum.TextXAlignment.Left
-txtFocusVel.Parent = contentHerramienta
-Instance.new("UICorner", txtFocusVel).CornerRadius = UDim.new(0, 4)
-
-local btnFocusToggle = Instance.new("TextButton")
-btnFocusToggle.Size = UDim2.new(1, 0, 0, 28)
-btnFocusToggle.LayoutOrder = 6
-btnFocusToggle.Text = "🔧 FOCUS: OFF"
-btnFocusToggle.Font = Enum.Font.GothamBold
-btnFocusToggle.TextSize = 10
-btnFocusToggle.ZIndex = 3
-btnFocusToggle.Parent = contentHerramienta
-estilizarBoton(btnFocusToggle)
-
-local lblEscala = Instance.new("TextLabel")
-lblEscala.BackgroundTransparency = 1
-lblEscala.Size = UDim2.new(1, 0, 0, 16)
-lblEscala.LayoutOrder = 7
-lblEscala.Text = "🔍 Tamaño de la GUI (%) y botones"
-lblEscala.TextColor3 = Color3.fromRGB(230, 230, 230)
-lblEscala.Font = Enum.Font.GothamBold
-lblEscala.TextSize = 9
-lblEscala.TextXAlignment = Enum.TextXAlignment.Left
-lblEscala.Parent = contentHerramienta
-
-local txtEscala = Instance.new("TextBox")
-txtEscala.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
-txtEscala.BackgroundTransparency = 0.3
-txtEscala.Size = UDim2.new(1, 0, 0, 24)
-txtEscala.LayoutOrder = 8
-txtEscala.Text = "100"
-txtEscala.PlaceholderText = "100"
-txtEscala.PlaceholderColor3 = Color3.fromRGB(140, 140, 140)
-txtEscala.TextColor3 = COLOR_TEXTO
-txtEscala.Font = Enum.Font.Gotham
-txtEscala.TextSize = 10
-txtEscala.ClearTextOnFocus = false
-txtEscala.TextXAlignment = Enum.TextXAlignment.Left
-txtEscala.Parent = contentHerramienta
-Instance.new("UICorner", txtEscala).CornerRadius = UDim.new(0, 4)
-
-local function aplicarEscalaGUI()
-    local v = tonumber(txtEscala.Text)
-    if not v or v <= 0 then
-        txtEscala.Text = "100"
-        escalaUIScale.Scale = 1
-        return
-    end
-    local factor = math.clamp(v / 100, 0.4, 2.5) -- 40% a 250% para que no se rompa
-    txtEscala.Text = tostring(math.floor(factor * 100 + 0.5))
-    escalaUIScale.Scale = factor
-    guardarEscala(math.floor(factor * 100 + 0.5))
-end
-
-txtEscala.FocusLost:Connect(aplicarEscalaGUI)
-
--- Restaurar la escala guardada en la siguiente ejecución
-local escalaGuardada = leerEscalaGuardada()
-if escalaGuardada and escalaGuardada > 0 then
-    txtEscala.Text = tostring(math.floor(escalaGuardada + 0.5))
-    aplicarEscalaGUI()
-end
+local btnScooter = Instance.new("TextButton")
+btnScooter.Size = UDim2.new(1, 0, 0, 38)
+btnScooter.LayoutOrder = 2
+btnScooter.Text = "🛴 SCOOTER: OFF"
+btnScooter.Font = Enum.Font.GothamBold
+btnScooter.TextSize = 13
+btnScooter.ZIndex = 3
+btnScooter.Parent = contentAdicionales
+estilizarBoton(btnScooter)
 
 local letraA = Instance.new("TextLabel")
 letraA.Size = UDim2.new(1, -28, 0, 16)
@@ -556,14 +432,14 @@ letraA.ZIndex = 12
 letraA.Parent = framePrincipal
 
 local gripResize = Instance.new("TextButton")
-gripResize.Size = UDim2.new(0, 16, 0, 16)
+gripResize.Size = UDim2.new(0, 18, 0, 18)
 gripResize.Position = UDim2.new(1, -18, 1, -18)
 gripResize.BackgroundColor3 = Color3.fromRGB(90, 90, 90)
 gripResize.BackgroundTransparency = 0.4
 gripResize.Text = "◢"
 gripResize.TextColor3 = Color3.fromRGB(255, 255, 255)
 gripResize.Font = Enum.Font.GothamBold
-gripResize.TextSize = 10
+gripResize.TextSize = 12
 gripResize.Active = true
 gripResize.ZIndex = 20
 gripResize.Parent = framePrincipal
@@ -589,7 +465,7 @@ UserInputService.InputChanged:Connect(function(input)
         local nuevoAlto = math.max(MIN_ALTO_FRAME, inicioTamano.Y + delta.Y)
         framePrincipal.Size = UDim2.new(0, nuevoAncho, 0, nuevoAlto)
         framePrincipal:SetAttribute("AnchoOriginal", nuevoAncho)
-        framePrincipal:SetAttribute("AltoOriginal", nuevoAlto - 22 - ALTO_TABS)
+        framePrincipal:SetAttribute("AltoOriginal", nuevoAlto - ALTO_SUPERIOR)
     end
 end)
 
@@ -600,71 +476,26 @@ UserInputService.InputEnded:Connect(function(input)
     end
 end)
 
--- ==================================================
--- 🎯 BOTÓN FLOTANTE PEQUEÑO (mismo TP -500; arrastrable)
--- ==================================================
-local flotanteActivo = false
-local btnFlotante = Instance.new("TextButton")
-btnFlotante.Name = "BotonFlotanteTP"
-btnFlotante.Size = UDim2.new(0, 42, 0, 42)
-btnFlotante.Position = UDim2.new(0.78, 0, 0.5, 0)
-btnFlotante.BackgroundColor3 = BTN_AQUA_ACTIVA
-btnFlotante.BackgroundTransparency = 0
-btnFlotante.AutoButtonColor = false
-btnFlotante.Text = "⬇️"
-btnFlotante.TextColor3 = Color3.fromRGB(15, 15, 15)
-btnFlotante.Font = Enum.Font.GothamBold
-btnFlotante.TextSize = 15
-btnFlotante.Active = false -- sin pulsación nativa; la entrada se maneja con UserInputService
-btnFlotante.Draggable = false
-btnFlotante.Visible = false
-btnFlotante.ZIndex = 50
-btnFlotante.Parent = screenGui
-Instance.new("UICorner", btnFlotante).CornerRadius = UDim.new(1, 0)
-local strokeFlotante = Instance.new("UIStroke")
-strokeFlotante.Color = Color3.fromRGB(255, 255, 255)
-strokeFlotante.Thickness = 1.5
-strokeFlotante.Parent = btnFlotante
-
--- Estado del arrastre del botón flotante
-local FLOT_UMBRAL = 10 -- píxeles; por encima es arrastre, por debajo es clic/tap
-local flotPresionado = false
-local flotArrastrando = false
-local flotPosInicio = Vector2.new()
-local flotBtnInicio = Vector2.new()
-
 local minimizado = false
-local function alternarMinimizar()
+btnMin.MouseButton1Click:Connect(function()
     minimizado = not minimizado
     local ancho = framePrincipal:GetAttribute("AnchoOriginal")
     local alto = framePrincipal:GetAttribute("AltoOriginal")
     if minimizado then
         content.Visible = false
-        contentHerramienta.Visible = false
-        barraTabs.Visible = false
+        contentAdicionales.Visible = false
+        barraTab.Visible = false
         gripResize.Visible = false
         letraA.Visible = false
-        framePrincipal.Size = UDim2.new(0, ancho, 0, 22)
+        framePrincipal.Size = UDim2.new(0, ancho, 0, ALTO_TITULO)
         btnMin.Text = "+"
     else
-        barraTabs.Visible = true
-        if tabActiva == "principal" then
-            content.Visible = true
-            contentHerramienta.Visible = false
-        else
-            content.Visible = false
-            contentHerramienta.Visible = true
-        end
+        barraTab.Visible = true
         gripResize.Visible = true
         letraA.Visible = true
-        framePrincipal.Size = UDim2.new(0, ancho, 0, alto + 22)
+        framePrincipal.Size = UDim2.new(0, ancho, 0, alto + ALTO_SUPERIOR)
         btnMin.Text = "-"
-    end
-end
-
-btnMin.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-        alternarMinimizar()
+        mostrarTab(content.Visible and "combate" or (contentAdicionales.Visible and "adicionales" or "combate"))
     end
 end)
 
@@ -673,42 +504,157 @@ local teleportEnabled = false
 local listaAbierta = false
 local originalPositions = {}
 
+local hitboxActivo = false
+local hitboxConexion = nil
+local hitboxOriginalSize = {}
+
 local lastPosition = nil
+
+local autoMode = false
+local targetSaved = nil
+
+local deathActivo = false
+local deathConnection = nil
+local deathTimerTask = nil
 
 local entradasLista = {}
 
--- ☑️ SELECCIÓN MÚLTIPLE: estado
-local seleccionMultipleActiva = false
-local seleccionados = {} -- [Player] = true
+-- ==================================================
+-- ⚡🫵💀 CACHÉ DE REMOTES
+-- ==================================================
+local palabrasProhibidasAutopisar = {
+    "reset","die","death","respawn","kill",
+    "pvp","combat","attack","hit","damage",
+    "fight","strike","shoot","weapon","melee",
+    "health","hp","defense","shield","skill",
+    "ability","dodge","block","knock","stun",
+    "ruleta","spin","wheel","girar","giro",
+    "suerte","lottery","roulette","reward","premio"
+}
 
--- 🔄 AUTO RECONEXIÓN: si un objetivo sale del servidor y vuelve a entrar,
--- se vuelve a seleccionar automáticamente (por nombre de usuario).
-local pendingSingleName = nil -- nombre del objetivo único que salió
-local reconexionPendienteMulti = {} -- [nombre] = true, para selección múltiple
-local UMBRAL_ARRASTRE = 10 -- píxeles; por debajo se considera clic/toca, por encima scroll
-
-local function contarSeleccionados()
-    local c = 0
-    for _ in pairs(seleccionados) do c = c + 1 end
-    return c
-end
-
-local function hayObjetivosActivos()
-    if seleccionMultipleActiva then
-        return next(seleccionados) ~= nil
+local EXCLUIR_DEATH = {"stomp","pisar","pisada","step","stepped","suelo","floor","tile","baldosa","footstep"}
+local function debeExcluirDeath(nombre)
+    local n = string.lower(nombre)
+    for _, palabra in ipairs(EXCLUIR_DEATH) do
+        if string.find(n, palabra) then return true end
     end
-    return jugadorSeleccionado ~= nil
+    return false
 end
 
-local function iterarObjetivos(fn)
-    if seleccionMultipleActiva then
-        for plr, _ in pairs(seleccionados) do
-            if plr and plr.Parent then fn(plr) end
+local safeRemotesAutopisar = {}
+local safeRemotesAutoagarre = {}
+local cachedDeathRemotes = {}
+
+local function escanearRemotes()
+    local tAutopisar, tAutoagarre, tDeath = {}, {}, {}
+    for _, desc in ipairs(ReplicatedStorage:GetDescendants()) do
+        if desc:IsA("RemoteEvent") then
+            local rName = desc.Name:lower()
+            if not debeExcluirDeath(desc.Name) then table.insert(tDeath, desc) end
+            if not (rName:find("reset") or rName:find("die") or rName:find("death") or rName:find("respawn") or rName:find("kill")) then
+                if #tAutoagarre < 15 then table.insert(tAutoagarre, desc) end
+            end
+            local prohibido = false
+            for _, p in ipairs(palabrasProhibidasAutopisar) do
+                if rName:find(p) then prohibido = true; break end
+            end
+            if not prohibido and #tAutopisar < 15 then table.insert(tAutopisar, desc) end
         end
-    elseif jugadorSeleccionado then
-        fn(jugadorSeleccionado)
     end
+    safeRemotesAutopisar = tAutopisar
+    safeRemotesAutoagarre = tAutoagarre
+    cachedDeathRemotes = tDeath
 end
+
+escanearRemotes()
+task.spawn(function()
+    while true do
+        task.wait(2)
+        local tDeath = {}
+        for _, desc in ipairs(ReplicatedStorage:GetDescendants()) do
+            if desc:IsA("RemoteEvent") and not debeExcluirDeath(desc.Name) then table.insert(tDeath, desc) end
+        end
+        cachedDeathRemotes = tDeath
+    end
+end)
+
+local autopisarActivo = false
+local autopisarThread = nil
+local autoagarreActivo = false
+local autoagarreThread = nil
+
+btnAutopisar.MouseButton1Click:Connect(function()
+    autopisarActivo = not autopisarActivo
+    if autopisarActivo then
+        btnAutopisar.Text = "⚡ AUTOPISAR: ON"
+        bordeActivo(btnAutopisar, true)
+        autopisarThread = task.spawn(function()
+            while autopisarActivo do
+                local remotes = safeRemotesAutopisar
+                for i = 1, #remotes do
+                    if not autopisarActivo then break end
+                    pcall(function() remotes[i]:FireServer(true) end)
+                end
+                task.wait(0.3)
+            end
+        end)
+    else
+        if autopisarThread then task.cancel(autopisarThread); autopisarThread = nil end
+        btnAutopisar.Text = "⚡ AUTOPISAR: OFF"
+        bordeActivo(btnAutopisar, false)
+    end
+end)
+
+btnAutoagarre.MouseButton1Click:Connect(function()
+    autoagarreActivo = not autoagarreActivo
+    if autoagarreActivo then
+        btnAutoagarre.Text = "🫵 AGARRE: ON"
+        bordeActivo(btnAutoagarre, true)
+        autoagarreThread = task.spawn(function()
+            while autoagarreActivo do
+                local remotes = safeRemotesAutoagarre
+                for i = 1, #remotes do
+                    if not autoagarreActivo then break end
+                    pcall(function() remotes[i]:FireServer(true) end)
+                end
+                task.wait(0.3)
+            end
+        end)
+    else
+        if autoagarreThread then task.cancel(autoagarreThread); autoagarreThread = nil end
+        btnAutoagarre.Text = "🫵 AGARRE: OFF"
+        bordeActivo(btnAutoagarre, false)
+    end
+end)
+
+-- ==================================================
+-- 💀 DEATH = 0.8s POR CLIC
+-- ==================================================
+local function apagarDeath()
+    deathActivo = false
+    if deathConnection then deathConnection:Disconnect(); deathConnection = nil end
+    deathTimerTask = nil
+    btnDeath.Text = "💀 DEATH 0.8s"
+    bordeActivo(btnDeath, false)
+end
+
+btnDeath.MouseButton1Click:Connect(function()
+    if deathConnection then deathConnection:Disconnect(); deathConnection = nil end
+    if deathTimerTask then task.cancel(deathTimerTask); deathTimerTask = nil end
+    deathActivo = true
+    btnDeath.Text = "⚡ DEATH 0.8s"
+    bordeActivo(btnDeath, true)
+    deathConnection = RunService.Heartbeat:Connect(function()
+        if not deathActivo then return end
+        local char = LocalPlayer.Character
+        local remotes = cachedDeathRemotes
+        for i = 1, #remotes do
+            local r = remotes[i]
+            if r.Parent then pcall(function() r:FireServer(char, math.huge) end) end
+        end
+    end)
+    deathTimerTask = task.delay(0.8, apagarDeath)
+end)
 
 -- ==================================================
 -- 🔄 ESTADOS DE BOTONES
@@ -723,13 +669,13 @@ local function actualizarBotonToggle()
     end
 end
 
-local function actualizarBotonSeleccionMultiple()
-    if seleccionMultipleActiva then
-        bordeActivo(btnSeleccionMultiple, true)
-        btnSeleccionMultiple.Text = "☑️ MÚLTIPLE: ON (" .. contarSeleccionados() .. ")"
+local function actualizarBotonHitbox()
+    if hitboxActivo then
+        bordeActivo(hitboxToggle, true)
+        hitboxToggle.Text = jugadorSeleccionado and ("HITBOX ON: " .. jugadorSeleccionado.Name:sub(1, 10)) or "HITBOX ON: sin objetivo"
     else
-        bordeActivo(btnSeleccionMultiple, false)
-        btnSeleccionMultiple.Text = "☑️ SELECCIÓN MÚLTIPLE: OFF"
+        bordeActivo(hitboxToggle, false)
+        hitboxToggle.Text = "HITBOX: OFF"
     end
 end
 
@@ -741,20 +687,12 @@ local actualizarListaJugadores
 local function refrescarColoresLista()
     for plr, entry in pairs(entradasLista) do
         if entry and entry.Parent then
-            local nameLabel = entry:FindFirstChildOfClass("TextLabel")
-            local baseTexto = plr.DisplayName .. " (@" .. plr.Name .. ")" .. (plr == LocalPlayer and "  • TÚ" or "")
-            if seleccionMultipleActiva and seleccionados[plr] then
-                entry.BackgroundColor3 = COLOR_MULTI
-                if nameLabel then nameLabel.Text = "✓ " .. baseTexto end
-            elseif plr == jugadorSeleccionado then
+            if plr == jugadorSeleccionado then
                 entry.BackgroundColor3 = COLOR_SELECCIONADO
-                if nameLabel then nameLabel.Text = baseTexto end
             elseif plr == LocalPlayer then
                 entry.BackgroundColor3 = COLOR_TU
-                if nameLabel then nameLabel.Text = baseTexto end
             else
                 entry.BackgroundColor3 = COLOR_ENTRY
-                if nameLabel then nameLabel.Text = baseTexto end
             end
         end
     end
@@ -762,9 +700,16 @@ end
 
 local function establecerObjetivo(plr)
     if plr == jugadorSeleccionado then return end
+    local anterior = jugadorSeleccionado
     jugadorSeleccionado = plr
-    pendingSingleName = nil -- el usuario cambió/quitó el objetivo, cancelar reconexión automática
+    if hitboxActivo and anterior and anterior ~= plr and hitboxOriginalSize[anterior] then
+        if anterior.Character and anterior.Character:FindFirstChild("HumanoidRootPart") then
+            anterior.Character.HumanoidRootPart.Size = hitboxOriginalSize[anterior]
+        end
+        hitboxOriginalSize[anterior] = nil
+    end
     refrescarColoresLista()
+    actualizarBotonHitbox()
     if plr then
         statusLabel.Text = "Objetivo: " .. plr.Name
         statusLabel.TextColor3 = Color3.fromRGB(180, 255, 230)
@@ -772,18 +717,6 @@ local function establecerObjetivo(plr)
         statusLabel.Text = "Status: Off | Objetivo: Ninguno"
         statusLabel.TextColor3 = COLOR_TEXTO
     end
-end
-
--- ☑️ Alternar un jugador dentro/ fuera del set de selección múltiple
-local function alternarSeleccionMultiple(plr)
-    if plr == LocalPlayer then return end -- no te seleccionas a ti mismo
-    if seleccionados[plr] then
-        seleccionados[plr] = nil
-    else
-        seleccionados[plr] = true
-    end
-    refrescarColoresLista()
-    actualizarBotonSeleccionMultiple()
 end
 
 function actualizarListaJugadores()
@@ -794,7 +727,7 @@ function actualizarListaJugadores()
     local listaJugadores = Players:GetPlayers()
     for _, plr in ipairs(listaJugadores) do
         local playerEntry = Instance.new("Frame")
-        playerEntry.Size = UDim2.new(1, 0, 0, 30)
+        playerEntry.Size = UDim2.new(1, 0, 0, 38)
         playerEntry.BackgroundColor3 = (jugadorSeleccionado == plr) and COLOR_SELECCIONADO or (plr == LocalPlayer and COLOR_TU or COLOR_ENTRY)
         playerEntry.BackgroundTransparency = 0.2
         playerEntry.BorderSizePixel = 0
@@ -808,83 +741,23 @@ function actualizarListaJugadores()
         nameLabel.Text = plr.DisplayName .. " (@" .. plr.Name .. ")" .. (plr == LocalPlayer and "  • TÚ" or "")
         nameLabel.TextColor3 = COLOR_TEXTO
         nameLabel.Font = Enum.Font.GothamSemibold
-        nameLabel.TextSize = 11
+        nameLabel.TextSize = 13
         nameLabel.TextXAlignment = Enum.TextXAlignment.Left
         nameLabel.Parent = playerEntry
-        -- 🖱️ Detección CLIC vs SCROLL: sólo selecciona al SOLTAR y si no hubo arrastre.
-        -- Así puedes arrastrar la lista para hacer scroll sin que se seleccione nadie.
-        local pressStart = nil
         playerEntry.InputBegan:Connect(function(input)
             if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-                pressStart = Vector2.new(input.Position.X, input.Position.Y)
-            end
-        end)
-        playerEntry.InputChanged:Connect(function(input)
-            if pressStart and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-                local delta = (Vector2.new(input.Position.X, input.Position.Y) - pressStart).Magnitude
-                if delta > UMBRAL_ARRASTRE then pressStart = nil end -- es scroll, cancelar clic
-            end
-        end)
-        playerEntry.InputEnded:Connect(function(input)
-            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-                if pressStart then
-                    local delta = (Vector2.new(input.Position.X, input.Position.Y) - pressStart).Magnitude
-                    pressStart = nil
-                    if delta <= UMBRAL_ARRASTRE then
-                        if seleccionMultipleActiva then
-                            alternarSeleccionMultiple(plr)
-                        else
-                            establecerObjetivo(plr)
-                        end
-                    end
-                end
+                establecerObjetivo(plr)
             end
         end)
     end
-    refrescarColoresLista() -- aplicar ✓ / color a los ya seleccionados
-    scrollingFrame.CanvasSize = UDim2.new(0, 0, 0, #listaJugadores * 36)
+    scrollingFrame.CanvasSize = UDim2.new(0, 0, 0, #listaJugadores * 44)
 end
 
-Players.PlayerAdded:Connect(function(plr)
-    actualizarListaJugadores()
-    -- 🔄 Si este jugador salió estando seleccionado y vuelve a entrar, re-seleccionarlo
-    if pendingSingleName == plr.Name then
-        pendingSingleName = nil
-        establecerObjetivo(plr)
-        statusLabel.Text = "🔄 Re-seleccionado: " .. plr.Name
-        statusLabel.TextColor3 = Color3.fromRGB(180, 255, 230)
-    elseif reconexionPendienteMulti[plr.Name] then
-        reconexionPendienteMulti[plr.Name] = nil
-        if plr ~= LocalPlayer then
-            seleccionados[plr] = true
-            actualizarBotonSeleccionMultiple()
-            refrescarColoresLista()
-            statusLabel.Text = "🔄 Re-añadido: " .. plr.Name .. " (total " .. contarSeleccionados() .. ")"
-            statusLabel.TextColor3 = Color3.fromRGB(180, 255, 230)
-        end
-    end
-end)
-
+Players.PlayerAdded:Connect(actualizarListaJugadores)
 Players.PlayerRemoving:Connect(function(plr)
+    hitboxOriginalSize[plr] = nil
     entradasLista[plr] = nil
-    originalPositions[plr] = nil
-    if plr == jugadorSeleccionado then
-        -- 🔄 El objetivo único salió: marcar para re-seleccionar al volver (script sigue encendido)
-        pendingSingleName = plr.Name
-        jugadorSeleccionado = nil
-        actualizarListaJugadores()
-        refrescarColoresLista()
-        actualizarBotonSeleccionMultiple()
-        statusLabel.Text = "⏳ " .. plr.Name .. " salió — esperando reconexión..."
-        statusLabel.TextColor3 = Color3.fromRGB(255, 220, 120)
-    else
-        if seleccionados[plr] then
-            reconexionPendienteMulti[plr.Name] = true
-            seleccionados[plr] = nil
-            actualizarBotonSeleccionMultiple()
-        end
-        actualizarListaJugadores()
-    end
+    if plr == jugadorSeleccionado then establecerObjetivo(nil) else actualizarListaJugadores() end
 end)
 
 local function obtenerJugadorMasCercano()
@@ -917,15 +790,9 @@ end
 local function seleccionarManual()
     local encontrado = buscarJugadorPorNombre(txtManual.Text)
     if encontrado then
-        if seleccionMultipleActiva then
-            alternarSeleccionMultiple(encontrado)
-            statusLabel.Text = (seleccionados[encontrado] and "✓ Añadido: " or "➖ Quitado: ") .. encontrado.Name .. "  (total " .. contarSeleccionados() .. ")"
-            statusLabel.TextColor3 = Color3.fromRGB(180, 255, 230)
-        else
-            establecerObjetivo(encontrado)
-            statusLabel.Text = "Objetivo: " .. encontrado.Name .. " (" .. encontrado.DisplayName .. ")"
-            statusLabel.TextColor3 = Color3.fromRGB(180, 255, 230)
-        end
+        establecerObjetivo(encontrado)
+        statusLabel.Text = "Objetivo: " .. encontrado.Name .. " (" .. encontrado.DisplayName .. ")"
+        statusLabel.TextColor3 = Color3.fromRGB(180, 255, 230)
     else
         statusLabel.Text = "❌ No se encontró: " .. txtManual.Text
         statusLabel.TextColor3 = Color3.fromRGB(255, 120, 120)
@@ -935,50 +802,77 @@ end
 btnManualOK.MouseButton1Click:Connect(seleccionarManual)
 txtManual.FocusLost:Connect(function(enter) if enter then seleccionarManual() end end)
 
--- ☑️ Teleport visual: aplica a objetivo único O a todos los seleccionados
 local function teleportarJugadorSeleccionado()
     local char = LocalPlayer.Character
     if not char or not char:FindFirstChild("HumanoidRootPart") then return end
     local myHRP = char.HumanoidRootPart
-    iterarObjetivos(function(target)
-        if target and target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
-            local tHRP = target.Character.HumanoidRootPart
-            if not originalPositions[target] then originalPositions[target] = tHRP.CFrame end
-            local nuevaPosicion = myHRP.CFrame * CFrame.new(0, 0, -3)
-            tHRP.CFrame = CFrame.lookAt(nuevaPosicion.Position, myHRP.Position) * CFrame.Angles(0, math.rad(180), 0)
-        end
-    end)
+    local target = jugadorSeleccionado
+    if not target or not target.Character or not target.Character:FindFirstChild("HumanoidRootPart") then return end
+    local tHRP = target.Character.HumanoidRootPart
+    if not originalPositions[target] then originalPositions[target] = tHRP.CFrame end
+    local nuevaPosicion = myHRP.CFrame * CFrame.new(0, 0, -3)
+    tHRP.CFrame = CFrame.lookAt(nuevaPosicion.Position, myHRP.Position) * CFrame.Angles(0, math.rad(180), 0)
 end
 
 local function restaurarPosicionOriginal()
-    for target, cf in pairs(originalPositions) do
-        if target and target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
-            target.Character.HumanoidRootPart.CFrame = cf
-        end
+    local target = jugadorSeleccionado
+    if target and originalPositions[target] and target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
+        target.Character.HumanoidRootPart.CFrame = originalPositions[target]
+        originalPositions[target] = nil
     end
-    originalPositions = {}
 end
 
--- ☑️ Botón SELECCIÓN MÚLTIPLE
-btnSeleccionMultiple.MouseButton1Click:Connect(function()
-    seleccionMultipleActiva = not seleccionMultipleActiva
-    if seleccionMultipleActiva then
-        -- Lleva el objetivo único actual al set múltiple
-        if jugadorSeleccionado and jugadorSeleccionado ~= LocalPlayer then
-            seleccionados[jugadorSeleccionado] = true
-        end
-        bordeActivo(btnSeleccionMultiple, true)
-        statusLabel.Text = "☑️ Modo múltiple ON — toca jugadores en la lista"
-        statusLabel.TextColor3 = Color3.fromRGB(180, 255, 230)
-    else
-        seleccionados = {}
-        reconexionPendienteMulti = {}
-        bordeActivo(btnSeleccionMultiple, false)
-        statusLabel.Text = "Status: Listo"
-        statusLabel.TextColor3 = COLOR_TEXTO
+-- ==================================================
+-- 🖤 HITBOX (como antes: RenderStepped cada frame)
+-- ==================================================
+local function buscarObjetivoHitbox()
+    if jugadorSeleccionado and jugadorSeleccionado ~= LocalPlayer then return jugadorSeleccionado end
+    return nil
+end
+
+local function expandirHitbox()
+    local objetivo = buscarObjetivoHitbox()
+    if objetivo and objetivo.Character and objetivo.Character:FindFirstChild("HumanoidRootPart") then
+        local hrp = objetivo.Character.HumanoidRootPart
+        if not hitboxOriginalSize[objetivo] then hitboxOriginalSize[objetivo] = hrp.Size end
+        hrp.Size = Vector3.new(TAMANO_HITBOX, TAMANO_HITBOX, TAMANO_HITBOX)
+        hrp.Transparency = 1
+        hrp.CanCollide = false
     end
-    actualizarBotonSeleccionMultiple()
-    refrescarColoresLista()
+end
+
+local function restaurarHitbox(plr)
+    if plr and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+        local hrp = plr.Character.HumanoidRootPart
+        hrp.Size = hitboxOriginalSize[plr] or Vector3.new(2, 2, 1)
+        hrp.Transparency = 1
+        hrp.CanCollide = false
+    end
+end
+
+local function restaurarTodosHitbox()
+    for plr, _ in pairs(hitboxOriginalSize) do restaurarHitbox(plr) end
+    hitboxOriginalSize = {}
+end
+
+hitboxToggle.MouseButton1Click:Connect(function()
+    hitboxActivo = not hitboxActivo
+    if hitboxActivo then
+        local targetPlr = buscarObjetivoHitbox()
+        if targetPlr then
+            actualizarBotonHitbox()
+            hitboxConexion = RunService.RenderStepped:Connect(expandirHitbox)
+        else
+            hitboxActivo = false
+            hitboxToggle.Text = "AVATAR NO ENCONTRADO"
+            task.wait(1.2)
+            actualizarBotonHitbox()
+        end
+    else
+        actualizarBotonHitbox()
+        if hitboxConexion then hitboxConexion:Disconnect(); hitboxConexion = nil end
+        restaurarTodosHitbox()
+    end
 end)
 
 -- ==================================================
@@ -999,165 +893,9 @@ end
 
 btnTPGuardar.MouseButton1Click:Connect(guardarYTeletransportar)
 
--- Toggle: muestra/oculta el botón flotante; al pulsarlo hace el mismo TP -500
-btnFlotanteToggle.MouseButton1Click:Connect(function()
-    flotanteActivo = not flotanteActivo
-    if flotanteActivo then
-        btnFlotanteToggle.Text = "🎯 FLOTANTE TP: ON"
-        bordeActivo(btnFlotanteToggle, true)
-        btnFlotante.Visible = true
-        statusLabel.Text = "🎯 Botón flotante activo (TP -500)"
-        statusLabel.TextColor3 = Color3.fromRGB(180, 255, 230)
-    else
-        btnFlotanteToggle.Text = "🎯 FLOTANTE TP: OFF"
-        bordeActivo(btnFlotanteToggle, false)
-        btnFlotante.Visible = false
-        statusLabel.Text = "Status: Listo"
-        statusLabel.TextColor3 = COLOR_TEXTO
-    end
-end)
-
--- Entrada global: distinguir toque (TP -500) de arrastre (mover el botón)
-local function puntoEnFlotante(p)
-    local pos = btnFlotante.AbsolutePosition
-    local tam = btnFlotante.AbsoluteSize
-    return p.X >= pos.X and p.X <= pos.X + tam.X and p.Y >= pos.Y and p.Y <= pos.Y + tam.Y
-end
-
-UserInputService.InputBegan:Connect(function(input)
-    if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
-    if not (flotanteActivo and btnFlotante.Visible) then return end
-    local p = Vector2.new(input.Position.X, input.Position.Y)
-    if puntoEnFlotante(p) then
-        flotPresionado = true
-        flotArrastrando = false
-        flotPosInicio = p
-        flotBtnInicio = btnFlotante.AbsolutePosition - btnFlotante.Parent.AbsolutePosition
-    end
-end)
-
-UserInputService.InputChanged:Connect(function(input)
-    if not flotPresionado then return end
-    if not flotanteActivo then flotPresionado = false; return end
-    if input.UserInputType ~= Enum.UserInputType.MouseMovement and input.UserInputType ~= Enum.UserInputType.Touch then return end
-    local p = Vector2.new(input.Position.X, input.Position.Y)
-    local delta = p - flotPosInicio
-    if delta.Magnitude > FLOT_UMBRAL then flotArrastrando = true end
-    if flotArrastrando then
-        btnFlotante.Position = UDim2.new(0, flotBtnInicio.X + delta.X, 0, flotBtnInicio.Y + delta.Y)
-    end
-end)
-
-UserInputService.InputEnded:Connect(function(input)
-    if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
-    if flotanteActivo and flotPresionado and not flotArrastrando then
-        task.spawn(guardarYTeletransportar)
-    end
-    flotPresionado = false
-    flotArrastrando = false
-end)
-
--- ==================================================
--- 📍 CHECKPOINT: triángulo que sigue en X/Z y regreso al revivir
--- ==================================================
-local checkpointEnabled = false
-local checkpointGroup = nil
-local pivotPart = nil
-local checkpointY = nil
-local checkpointWedges = {}
-
-local function crearCheckpoint()
-    local char = LocalPlayer.Character
-    local hrp = char and char:FindFirstChild("HumanoidRootPart")
-    if not hrp then return false end
-    local hum = char:FindFirstChildOfClass("Humanoid")
-    local hip = (hum and hum.HipHeight) or 0
-    if checkpointGroup then checkpointGroup:Destroy() end
-    checkpointWedges = {}
-    checkpointY = hrp.Position.Y - hip - 1
-    checkpointGroup = Instance.new("Model")
-    checkpointGroup.Name = "TrianguloEquilatero_Checkpoint"
-    pivotPart = Instance.new("Part")
-    pivotPart.Size = Vector3.new(0.1, 0.1, 0.1)
-    pivotPart.Anchored = true
-    pivotPart.CanCollide = false
-    pivotPart.Transparency = 1
-    pivotPart.Position = Vector3.new(hrp.Position.X, checkpointY, hrp.Position.Z)
-    pivotPart.Parent = checkpointGroup
-    checkpointGroup.PrimaryPart = pivotPart
-    local posCentral = pivotPart.Position
-    for i = 0, 2 do
-        local wedge = Instance.new("WedgePart")
-        wedge.Size = Vector3.new(3, 0.15, 3)
-        wedge.Anchored = true
-        wedge.CanCollide = false
-        wedge.Transparency = 0.75
-        wedge.BrickColor = BrickColor.new("Institutional White")
-        wedge.CFrame = CFrame.new(posCentral) * CFrame.Angles(0, math.rad(i * 120), 0)
-        wedge.Parent = checkpointGroup
-        table.insert(checkpointWedges, wedge)
-    end
-    checkpointGroup.Parent = workspace
-    return true
-end
-
-local function actualizarCheckpoint()
-    if not (checkpointEnabled and checkpointGroup and pivotPart) then return end
-    local char = LocalPlayer.Character
-    local hrp = char and char:FindFirstChild("HumanoidRootPart")
-    if not hrp then return end
-    local posCentral = Vector3.new(hrp.Position.X, checkpointY, hrp.Position.Z)
-    pivotPart.Position = posCentral
-    for indice, wedge in ipairs(checkpointWedges) do
-        if wedge and wedge.Parent then
-            wedge.CFrame = CFrame.new(posCentral) * CFrame.Angles(0, math.rad((indice - 1) * 120), 0)
-        end
-    end
-end
-
-RunService.Heartbeat:Connect(actualizarCheckpoint)
-
-btnCPOn.MouseButton1Click:Connect(function()
-    if crearCheckpoint() then
-        checkpointEnabled = true
-        btnCPOn.Text = "📍 CP ON"
-        bordeActivo(btnCPOn, true)
-        btnCPOff.Text = "📍 CP OFF"
-        bordeActivo(btnCPOff, false)
-        statusLabel.Text = "📍 Checkpoint activo"
-        statusLabel.TextColor3 = Color3.fromRGB(180, 255, 230)
-    else
-        statusLabel.Text = "❌ Sin personaje"
-        statusLabel.TextColor3 = Color3.fromRGB(255, 120, 120)
-    end
-end)
-
-btnCPOff.MouseButton1Click:Connect(function()
-    checkpointEnabled = false
-    if checkpointGroup then checkpointGroup:Destroy() end
-    checkpointGroup = nil
-    pivotPart = nil
-    checkpointWedges = {}
-    btnCPOn.Text = "📍 CP ON"
-    bordeActivo(btnCPOn, false)
-    btnCPOff.Text = "📍 CP OFF"
-    bordeActivo(btnCPOff, true)
-    statusLabel.Text = "📍 Checkpoint apagado"
-    statusLabel.TextColor3 = COLOR_TEXTO
-end)
-
-LocalPlayer.CharacterAdded:Connect(function(newChar)
-    if not (checkpointEnabled and pivotPart) then return end
-    local newHRP = newChar:WaitForChild("HumanoidRootPart", 3)
-    if newHRP then
-        newHRP.CFrame = CFrame.new(pivotPart.Position + Vector3.new(0, 3, 0))
-    end
-end)
-
 local function onCharacterAdded(character)
     character:WaitForChild("Humanoid").Died:Connect(function()
         task.wait(0.5)
-        if checkpointEnabled then return end -- si el checkpoint está ON, él maneja el regreso
         if lastPosition then
             local hrp = character:WaitForChild("HumanoidRootPart", 10)
             if hrp then character:PivotTo(CFrame.new(lastPosition)) end
@@ -1168,6 +906,158 @@ LocalPlayer.CharacterAdded:Connect(onCharacterAdded)
 if LocalPlayer.Character then onCharacterAdded(LocalPlayer.Character) end
 
 -- ==================================================
+-- 🎯 ABRAZO BUG
+-- ==================================================
+local function KillTarget(target)
+    if not target or not target.Character then return end
+    local tchar = target.Character
+    local troot = tchar:FindFirstChild("HumanoidRootPart")
+    local thum = tchar:FindFirstChildOfClass("Humanoid")
+    local root = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+    if not troot or not thum or not root then return end
+
+    thum.Health = 0
+    thum:TakeDamage(999999)
+    thum:BreakJoints()
+    thum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+
+    local partesNoclip = {}
+    local miChar = LocalPlayer.Character
+    if miChar then
+        for _, p in pairs(miChar:GetDescendants()) do
+            if p:IsA("BasePart") then table.insert(partesNoclip, p) end
+        end
+    end
+    local noclip = RunService.Stepped:Connect(function()
+        for i = 1, #partesNoclip do
+            local p = partesNoclip[i]
+            if p and p.Parent then p.CanCollide = false end
+        end
+    end)
+
+    local bv = Instance.new("BodyVelocity")
+    bv.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+    bv.Velocity = Vector3.new(0, -25000, 0)
+    bv.Parent = root
+
+    local ba = Instance.new("BodyAngularVelocity")
+    ba.MaxTorque = Vector3.new(math.huge, math.huge, math.huge)
+    ba.AngularVelocity = Vector3.new(15000, 15000, 15000)
+    ba.Parent = root
+
+    local dur = 1.5
+    local ini = tick()
+    while autoMode and tick() - ini < dur and troot.Parent do
+        root.CFrame = troot.CFrame * CFrame.new(0, -2, 0)
+        root.AssemblyLinearVelocity = Vector3.new(0, -30000, 0)
+        task.wait()
+    end
+
+    pcall(function() bv:Destroy() end)
+    pcall(function() ba:Destroy() end)
+    pcall(function() noclip:Disconnect() end)
+end
+
+btnAbrazo.MouseButton1Click:Connect(function()
+    if not autoMode then
+        local target = obtenerJugadorMasCercano()
+        if not target then
+            statusLabel.Text = "❌ Nadie cerca"
+            task.delay(1.2, function() statusLabel.Text = "Status: Listo" end)
+            return
+        end
+        autoMode = true
+        targetSaved = target
+        statusLabel.Text = "Fijado: " .. target.Name
+        btnAbrazo.Text = "🛑 DETENER"
+        bordeActivo(btnAbrazo, true)
+
+        task.spawn(function()
+            if targetSaved and targetSaved.Character then KillTarget(targetSaved) end
+            while autoMode and task.wait(0.7) do
+                if targetSaved and targetSaved.Character then
+                    KillTarget(targetSaved)
+                else
+                    autoMode = false
+                    break
+                end
+            end
+            autoMode = false
+            targetSaved = nil
+            btnAbrazo.Text = "🎯 ABRAZO BUG"
+            bordeActivo(btnAbrazo, false)
+            statusLabel.Text = "Status: Listo"
+        end)
+    else
+        autoMode = false
+        targetSaved = nil
+        btnAbrazo.Text = "🎯 ABRAZO BUG"
+        bordeActivo(btnAbrazo, false)
+        statusLabel.Text = "Status: Listo"
+    end
+end)
+
+-- ==================================================
+-- 🛴 AUTO-SCOOTER (pestaña ADICIONALES)
+-- ==================================================
+local NOMBRES_SCOOTER = {
+    "scoot", "scooter", "scuter", "escooter",
+    "patin", "patineta", "monopatin", "hoverboard"
+}
+
+local scooterActivo = false
+local scooterThread = nil
+
+local function buscarScooter()
+    local mochila = LocalPlayer:FindFirstChildOfClass("Backpack")
+    if not mochila then return nil end
+    for _, obj in ipairs(mochila:GetDescendants()) do
+        if obj:IsA("Tool") then
+            local n = obj.Name:lower()
+            for _, clave in ipairs(NOMBRES_SCOOTER) do
+                if n:find(clave, 1, true) then return obj end
+            end
+        end
+    end
+    return nil
+end
+
+local function equiparScooter()
+    local char = LocalPlayer.Character
+    if not char then return end
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if not hum or hum.Health <= 0 then return end
+    for _, obj in ipairs(char:GetChildren()) do
+        if obj:IsA("Tool") then
+            local n = obj.Name:lower()
+            for _, clave in ipairs(NOMBRES_SCOOTER) do
+                if n:find(clave, 1, true) then return end
+            end
+        end
+    end
+    local tool = buscarScooter()
+    if tool then pcall(function() hum:EquipTool(tool) end) end
+end
+
+btnScooter.MouseButton1Click:Connect(function()
+    scooterActivo = not scooterActivo
+    if scooterActivo then
+        btnScooter.Text = "🛴 SCOOTER: ON"
+        bordeActivo(btnScooter, true)
+        scooterThread = task.spawn(function()
+            while scooterActivo do
+                equiparScooter()
+                task.wait(0.5)
+            end
+        end)
+    else
+        if scooterThread then task.cancel(scooterThread); scooterThread = nil end
+        btnScooter.Text = "🛴 SCOOTER: OFF"
+        bordeActivo(btnScooter, false)
+    end
+end)
+
+-- ==================================================
 -- 🖱️ LISTA
 -- ==================================================
 btnToggleLista.MouseButton1Click:Connect(function()
@@ -1176,13 +1066,13 @@ btnToggleLista.MouseButton1Click:Connect(function()
     local altoBase = framePrincipal:GetAttribute("AltoOriginal") or ALTO_BASE
     framePrincipal:SetAttribute("AnchoOriginal", ancho)
     if listaAbierta then
-        areaLista.Size = UDim2.new(1, 0, 0, 180)
-        framePrincipal.Size = UDim2.new(0, ancho, 0, altoBase + 22 + 180)
+        areaLista.Size = UDim2.new(1, 0, 0, 245)
+        framePrincipal.Size = UDim2.new(0, ancho, 0, altoBase + ALTO_SUPERIOR + 245)
         btnToggleLista.Text = "📋 Cerrar"
         actualizarListaJugadores()
     else
         areaLista.Size = UDim2.new(1, 0, 0, 0)
-        framePrincipal.Size = UDim2.new(0, ancho, 0, altoBase + 22)
+        framePrincipal.Size = UDim2.new(0, ancho, 0, altoBase + ALTO_SUPERIOR)
         btnToggleLista.Text = "📋 Lista"
     end
 end)
@@ -1190,13 +1080,7 @@ end)
 btnSeleccionarCercano.MouseButton1Click:Connect(function()
     local cercano = obtenerJugadorMasCercano()
     if cercano then
-        if seleccionMultipleActiva then
-            alternarSeleccionMultiple(cercano)
-            statusLabel.Text = (seleccionados[cercano] and "✓ Añadido cercano: " or "➖ Quitado: ") .. cercano.Name .. "  (total " .. contarSeleccionados() .. ")"
-            statusLabel.TextColor3 = Color3.fromRGB(180, 255, 230)
-        else
-            establecerObjetivo(cercano)
-        end
+        establecerObjetivo(cercano)
     else
         establecerObjetivo(nil)
         statusLabel.Text = "No se encontró jugador"
@@ -1211,17 +1095,13 @@ btnToggle.MouseButton1Click:Connect(function()
         statusLabel.TextColor3 = Color3.fromRGB(255, 120, 120)
         restaurarPosicionOriginal()
     else
-        if not hayObjetivosActivos() then
+        if not jugadorSeleccionado then
             statusLabel.Text = "¡Selecciona un jugador primero!"
             statusLabel.TextColor3 = Color3.fromRGB(255, 120, 120)
             return
         end
         teleportEnabled = true
-        if seleccionMultipleActiva then
-            statusLabel.Text = "✅ TP visual ON x" .. contarSeleccionados()
-        else
-            statusLabel.Text = "✅ Activo | Objetivo: " .. jugadorSeleccionado.Name
-        end
+        statusLabel.Text = "✅ Activo | Objetivo: " .. jugadorSeleccionado.Name
         statusLabel.TextColor3 = Color3.fromRGB(180, 255, 230)
     end
     actualizarBotonToggle()
@@ -1229,7 +1109,7 @@ end)
 
 task.spawn(function()
     while true do
-        if teleportEnabled and hayObjetivosActivos() then teleportarJugadorSeleccionado() end
+        if teleportEnabled and jugadorSeleccionado then teleportarJugadorSeleccionado() end
         task.wait(0.1)
     end
 end)
@@ -1237,119 +1117,4 @@ end)
 task.wait(0.3)
 actualizarListaJugadores()
 
--- ==================================================
--- 🔧 FOCUS: teletransportarse al objetivo + empujar (Push); velocidad configurable sin límite
--- ==================================================
-local focusActivo = false
-local focusThread = nil
-local objetivoFocus = nil
-
-local function notificarFocus(titulo, texto, duracion)
-    pcall(function()
-        StarterGui:SetCore("SendNotification", { Title = titulo, Text = texto, Duration = duracion or 2 })
-    end)
-end
-
-local function getRaizJugador(jugador)
-    local char = jugador and jugador.Character
-    return char and char:FindFirstChild("HumanoidRootPart")
-end
-
-local function teletransportarAlObjetivo(target)
-    pcall(function()
-        local miRaiz = getRaizJugador(LocalPlayer)
-        local raizObjetivo = getRaizJugador(target)
-        if miRaiz and raizObjetivo then
-            miRaiz.Velocity = Vector3.new(0, 0, 0)
-            miRaiz.CFrame = raizObjetivo.CFrame + Vector3.new(0, 2, 0)
-        end
-    end)
-end
-
-local function empujarObjetivo(target)
-    pcall(function()
-        local mochila = LocalPlayer:FindFirstChildOfClass("Backpack")
-        local herramienta = (LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Push"))
-            or (mochila and mochila:FindFirstChild("Push"))
-        if herramienta and herramienta:FindFirstChild("PushTool") then
-            herramienta.PushTool:FireServer(target.Character)
-        end
-    end)
-end
-
-local function obtenerObjetivoFocus()
-    local nombre = txtFocusName.Text:lower():gsub("^%s+", ""):gsub("%s+$", "")
-    if nombre == "" then return nil end
-    for _, jugador in ipairs(Players:GetPlayers()) do
-        if jugador ~= LocalPlayer then
-            if jugador.Name:lower():find(nombre, 1, true) or jugador.DisplayName:lower():find(nombre, 1, true) then
-                return jugador
-            end
-        end
-    end
-    return nil
-end
-
-local function obtenerVelocidadFocus()
-    local v = tonumber(txtFocusVel.Text)
-    if not v or v <= 0 then return 0.2 end
-    return v
-end
-
-local function apagarFocus()
-    focusActivo = false
-    objetivoFocus = nil
-    if focusThread then task.cancel(focusThread); focusThread = nil end
-    btnFocusToggle.Text = "🔧 FOCUS: OFF"
-    btnFocusToggle.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-    btnFocusToggle.BackgroundTransparency = 0.85
-    btnFocusToggle.TextColor3 = COLOR_CAFE
-    focusStatus.Text = "Focus: Off"
-    focusStatus.TextColor3 = COLOR_TEXTO
-end
-
-btnFocusToggle.MouseButton1Click:Connect(function()
-    if focusActivo then
-        apagarFocus()
-        notificarFocus("Focus", "Desactivado", 2)
-        return
-    end
-
-    local objetivo = obtenerObjetivoFocus()
-    if not objetivo then
-        focusStatus.Text = "❌ Jugador no encontrado"
-        focusStatus.TextColor3 = Color3.fromRGB(255, 120, 120)
-        notificarFocus("Error", "Jugador no encontrado", 3)
-        task.wait(1.2)
-        focusStatus.Text = "Focus: Off"
-        focusStatus.TextColor3 = COLOR_TEXTO
-        return
-    end
-
-    objetivoFocus = objetivo
-    focusActivo = true
-    btnFocusToggle.Text = "🔧 FOCUS: ON"
-    btnFocusToggle.BackgroundColor3 = Color3.fromRGB(0, 110, 0)
-    btnFocusToggle.BackgroundTransparency = 0
-    btnFocusToggle.TextColor3 = Color3.fromRGB(255, 255, 255)
-    focusStatus.Text = "🔧 Focus ON: " .. objetivo.Name
-    focusStatus.TextColor3 = Color3.fromRGB(180, 255, 230)
-    notificarFocus("Focus", "Siguiendo a: " .. objetivo.Name, 3)
-
-    focusThread = task.spawn(function()
-        while focusActivo do
-            local target = obtenerObjetivoFocus() or objetivoFocus
-            if target and target.Character and LocalPlayer.Character then
-                teletransportarAlObjetivo(target)
-                empujarObjetivo(target)
-            else
-                apagarFocus()
-                notificarFocus("Focus", "Objetivo no disponible; desactivado", 2)
-                break
-            end
-            task.wait(obtenerVelocidadFocus())
-        end
-    end)
-end)
-
-print("✅ AA.toki v39 cargado correctamente")
+print("✅ AA.toki v32 (2 pestañas + scooter) cargado correctamente")
