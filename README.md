@@ -1,5 +1,5 @@
 -- ==================================================
--- 📋 AA.toki | v38 (focus de teletransporte+Push; pestañas y minimizar fiables; escala persistente)
+-- 📋 AA.toki | v39 (fix: TP -500 solo al tocar el botón flotante visible)
 -- ==================================================
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -10,7 +10,7 @@ local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
 
 local COLOR_TEXTO = Color3.fromRGB(230, 230, 230)
 local COLOR_BARRA = Color3.fromRGB(35, 35, 35)
-local TRANSPARENCIA_BARRA = 1.35
+local TRANSPARENCIA_BARRA = 0.35
 
 local BTN_AQUA_ACTIVA = Color3.fromRGB(120, 240, 210)
 local COLOR_CAFE = Color3.fromRGB(75, 48, 22)
@@ -27,7 +27,7 @@ local ANCHO_BASE = 280
 local ALTO_BASE = 248
 local MIN_ANCHO = 120
 local MIN_ALTO_FRAME = 56
-local ID_FONDO = "rbxassetid://100835150583303"
+local ID_FONDO = "rbxassetid://79902517665758"
 
 -- Persistencia de la escala de la GUI (writefile/readfile, con pcall; si el executor no los tiene, simplemente no se guarda)
 local CONFIG_ESCALA = "AA_toki_config.txt"
@@ -1026,6 +1026,7 @@ end
 
 UserInputService.InputBegan:Connect(function(input)
     if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
+    if not (flotanteActivo and btnFlotante.Visible) then return end
     local p = Vector2.new(input.Position.X, input.Position.Y)
     if puntoEnFlotante(p) then
         flotPresionado = true
@@ -1037,6 +1038,7 @@ end)
 
 UserInputService.InputChanged:Connect(function(input)
     if not flotPresionado then return end
+    if not flotanteActivo then flotPresionado = false; return end
     if input.UserInputType ~= Enum.UserInputType.MouseMovement and input.UserInputType ~= Enum.UserInputType.Touch then return end
     local p = Vector2.new(input.Position.X, input.Position.Y)
     local delta = p - flotPosInicio
@@ -1048,7 +1050,7 @@ end)
 
 UserInputService.InputEnded:Connect(function(input)
     if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
-    if flotPresionado and not flotArrastrando then
+    if flotanteActivo and flotPresionado and not flotArrastrando then
         task.spawn(guardarYTeletransportar)
     end
     flotPresionado = false
@@ -1350,4 +1352,4 @@ btnFocusToggle.MouseButton1Click:Connect(function()
     end)
 end)
 
-print("✅ AA.toki v38 cargado correctamente")
+print("✅ AA.toki v39 cargado correctamente")
