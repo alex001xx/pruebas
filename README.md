@@ -1,310 +1,232 @@
--- =============================================
--- GUI APARTE: TPWalk Bypass Combinado v2
--- TPWalk + Shift Lock + SIT SIEMPRE (modulo nuevo)
--- =============================================
+-- ============================================================
+-- 🚀 TPWALK (BYPASS) — GUI APARTE [Standalone]
+-- ============================================================
 
 local Players = game:GetService("Players")
-local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
 
-local Player = Players.LocalPlayer
-local Character = Player.Character or Player.CharacterAdded:Wait()
-local Humanoid = Character:WaitForChild("Humanoid")
-local HumanoidRootPart = Character:WaitForChild("HumanoidRootPart")
+local TPWalkEnabled, TPWalkSpeed, TPWalkConn = false, 0.30, nil
 
--- ESTADO
-local TPWalkEnabled = false
-local Velocidad_TPWalk = 0.30
-local BotonFlotante_Visible = true
-
--- Declaraciones adelantadas (la GUI las usa en SetCombinado)
-local BtnCombinado, BtnFlotante
-
--- ============================================================
--- MÓDULO SIT SIEMPRE (reemplaza autsit=true)
--- .Sit = TRUE SIEMPRE | Movimiento libre | Cámara OK
--- ============================================================
-local SitEnabled = false
-local SitConexiones = {}
-local SitEstadosOriginales = {}
-
-local function GuardarEstadosOriginales(Personaje)
-    if not Personaje then return end
-    local Hum = Personaje:FindFirstChildWhichIsA("Humanoid")
-    if not Hum then return end
-    SitEstadosOriginales = {
-        Sit = false,
-        PlatformStand = false,
-        AutoRotate = true,
-        Seated = Hum:GetStateEnabled(Enum.HumanoidStateType.Seated),
-        FallingDown = Hum:GetStateEnabled(Enum.HumanoidStateType.FallingDown),
-        Ragdoll = Hum:GetStateEnabled(Enum.HumanoidStateType.Ragdoll),
-        PlatformStanding = Hum:GetStateEnabled(Enum.HumanoidStateType.PlatformStanding),
-    }
-end
-
-local function RestaurarTodoNormal()
-    local Pj = Player.Character
-    if not Pj then return end
-    local Hum = Pj:FindFirstChildWhichIsA("Humanoid")
-    if not Hum then return end
-    Hum.Sit = SitEstadosOriginales.Sit
-    Hum.PlatformStand = SitEstadosOriginales.PlatformStand
-    Hum.AutoRotate = SitEstadosOriginales.AutoRotate
-    Hum:SetStateEnabled(Enum.HumanoidStateType.Seated, SitEstadosOriginales.Seated)
-    Hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, SitEstadosOriginales.FallingDown)
-    Hum:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, SitEstadosOriginales.Ragdoll)
-    Hum:SetStateEnabled(Enum.HumanoidStateType.PlatformStanding, SitEstadosOriginales.PlatformStanding)
-end
-
-local function SetSitSiempre(s)
-    SitEnabled = s
-    if s then
-        GuardarEstadosOriginales(Player.Character)
-        if not SitConexiones.Bucle then
-            SitConexiones.Bucle = RunService.Heartbeat:Connect(function()
-                local Pj = Player.Character
-                if not Pj then return end
-                local Hum = Pj:FindFirstChildWhichIsA("Humanoid")
-                local Raiz = Pj:FindFirstChild("HumanoidRootPart")
-                if not Hum or not Raiz then return end
-
-                -- SIT = TRUE SIEMPRE
-                Hum.Sit = true
-                Hum:SetStateEnabled(Enum.HumanoidStateType.Seated, false)
-                Hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
-                Hum:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
-                Hum:SetStateEnabled(Enum.HumanoidStateType.PlatformStanding, false)
-                Hum.AutoRotate = true
-                Hum.PlatformStand = false
-
-                -- Anti-empuje SIN bloquear la cámara
-                if math.abs(Raiz.RotVelocity.Y) > 8 then
-                    Raiz.RotVelocity = Vector3.new(0, math.sign(Raiz.RotVelocity.Y) * 8, 0)
-                end
-
-                -- Anti-abrazo
-                for _, Pieza in Pj:GetChildren() do
-                    if Pieza:IsA("Weld") or Pieza:IsA("WeldConstraint") or Pieza:IsA("Motor6D") then
-                        if Pieza.Name ~= "RootJoint" and Pieza.Name ~= "Neck" and Pieza.Name ~= "Waist"
-                        and not Pieza:FindFirstAncestorWhichIsA("Tool") then
-                            Pieza:Destroy()
-                        end
-                    end
-                end
-            end)
-        end
-    else
-        if SitConexiones.Bucle then
-            SitConexiones.Bucle:Disconnect()
-            SitConexiones.Bucle = nil
-        end
-        RestaurarTodoNormal()
-    end
-end
-
--- Al reaparecer, re-aplicar el Sit Siempre
-Player.CharacterAdded:Connect(function()
-    task.wait(0.2)
-    if SitEnabled then
-        GuardarEstadosOriginales(Player.Character)
-    end
-end)
-
--- ============================================================
--- MÓDULO TPWALK (movimiento; el Sit lo maneja el módulo nuevo)
--- ============================================================
-local TPWalkConn = nil
+-- TPWALK NUEVO (Anti-Rubberband + Shift Lock + Joystick OK) — CÓDIGO ORIGINAL EXACTO
+getgenv().TPWalkEnabled = false
+getgenv().TPWalkSpeed = TPWalkSpeed
 local function SetTPWalk(s)
     TPWalkEnabled = s
+    getgenv().TPWalkEnabled = s
     if s then
         if not TPWalkConn then
             TPWalkConn = RunService.RenderStepped:Connect(function()
-                if not TPWalkEnabled then return end
-                local ch = Player.Character
-                if not ch then return end
-                local hum = ch:FindFirstChildOfClass("Humanoid")
-                local hrp = ch:FindFirstChild("HumanoidRootPart")
-                if not hum or not hrp then return end
-                if hum.MoveDirection.Magnitude > 0.1 then
-                    local speedMultiplier = Velocidad_TPWalk * 55
+                if not getgenv().TPWalkEnabled then return end
+
+                local character = LocalPlayer.Character
+                if not character then return end
+
+                local humanoid = character:FindFirstChildOfClass("Humanoid")
+                local hrp = character:FindFirstChild("HumanoidRootPart")
+                local camera = workspace.CurrentCamera
+
+                if not humanoid or not hrp or not camera then return end
+
+                -- Anti-Rubberband
+                humanoid.Sit = true
+                humanoid:SetStateEnabled(Enum.HumanoidStateType.Seated, false)
+                humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
+                humanoid:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
+                humanoid:SetStateEnabled(Enum.HumanoidStateType.PlatformStanding, false)
+                humanoid.PlatformStand = false
+
+                -- Detectar Shift Lock
+                local shiftLockActivo = (UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter)
+
+                if shiftLockActivo then
+                    humanoid.AutoRotate = false
+                    local camLook = camera.CFrame.LookVector
+                    local targetY = math.atan2(-camLook.X, -camLook.Z)
+                    hrp.CFrame = CFrame.new(hrp.Position) * CFrame.Angles(0, targetY, 0)
+                else
+                    humanoid.AutoRotate = true
+                end
+
+                if humanoid.MoveDirection.Magnitude > 0.1 then
+                    local speedMultiplier = getgenv().TPWalkSpeed * 55
                     hrp.AssemblyLinearVelocity = Vector3.new(
-                        hum.MoveDirection.X * speedMultiplier,
+                        humanoid.MoveDirection.X * speedMultiplier,
                         hrp.AssemblyLinearVelocity.Y,
-                        hum.MoveDirection.Z * speedMultiplier
+                        humanoid.MoveDirection.Z * speedMultiplier
                     )
                 end
             end)
         end
     else
         if TPWalkConn then TPWalkConn:Disconnect(); TPWalkConn = nil end
+        pcall(function()
+            local character = LocalPlayer.Character
+            if character then
+                local humanoid = character:FindFirstChildOfClass("Humanoid")
+                if humanoid then
+                    humanoid.Sit = false
+                    humanoid:SetStateEnabled(Enum.HumanoidStateType.Seated, true)
+                    humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown, true)
+                    humanoid:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, true)
+                    humanoid:SetStateEnabled(Enum.HumanoidStateType.PlatformStanding, true)
+                    humanoid.AutoRotate = true
+                end
+            end
+        end)
     end
 end
 
 -- ============================================================
--- MÓDULO SHIFT LOCK (bloqueo de cámara)
+-- 🖼️ GUI APARTE
 -- ============================================================
-local ShiftLockConn = nil
-local function SetShiftLock(s)
-    if s then
-        if not ShiftLockConn then
-            ShiftLockConn = RunService.RenderStepped:Connect(function()
-                UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
-            end)
-        end
-    else
-        if ShiftLockConn then ShiftLockConn:Disconnect(); ShiftLockConn = nil end
-        UserInputService.MouseBehavior = Enum.MouseBehavior.Default
-    end
-end
+local gui = Instance.new("ScreenGui")
+gui.Name = "TPWalkStandalone"
+gui.ResetOnSpawn = false
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
--- ============================================================
--- BOTÓN COMBINADO (los 3 juntos)
--- ============================================================
-local function SetCombinado(s)
-    SetTPWalk(s)
-    SetShiftLock(s)
-    SetSitSiempre(s)
-    if s then
-        BtnCombinado.BackgroundColor3 = Color3.fromRGB(0, 180, 90)
-        BtnCombinado.Text = "BYPASS ACTIVO ✓"
-        BtnFlotante.BackgroundColor3 = Color3.fromRGB(0, 180, 90)
-        BtnFlotante.Text = "TPW ✓"
-    else
-        BtnCombinado.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
-        BtnCombinado.Text = "ACTIVAR BYPASS COMPLETO"
-        BtnFlotante.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
-        BtnFlotante.Text = "TPW"
-    end
-end
+local puesto = pcall(function()
+    if gethui then gui.Parent = gethui() else gui.Parent = game:GetService("CoreGui") end
+end)
+if not puesto then pcall(function() gui.Parent = LocalPlayer:WaitForChild("PlayerGui") end) end
 
--- ============================================================
--- GUI PRINCIPAL
--- ============================================================
-local Gui = Instance.new("ScreenGui")
-Gui.Name = "TPWalk_Bypass"
-Gui.ResetOnSpawn = false
-Gui.Parent = Player:WaitForChild("PlayerGui")
-
+-- Marco principal
 local Marco = Instance.new("Frame")
-Marco.Name = "Marco"
-Marco.Size = UDim2.new(0, 260, 0, 220)
-Marco.Position = UDim2.new(0, 30, 0, 30)
-Marco.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
-Marco.BorderColor3 = Color3.fromRGB(60, 60, 60)
-Marco.BorderSizePixel = 2
+Marco.Name = "TPWalkPanel"
+Marco.Size = UDim2.new(0, 220, 0, 130)
+Marco.Position = UDim2.new(0.5, -110, 0.4, 0)
+Marco.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+Marco.BorderSizePixel = 0
 Marco.Active = true
 Marco.Draggable = true
-Marco.Parent = Gui
+Marco.Parent = gui
+Instance.new("UICorner", Marco).CornerRadius = UDim.new(0, 12)
+local BordeMarco = Instance.new("UIStroke")
+BordeMarco.Thickness = 2
+BordeMarco.Color = Color3.fromRGB(60, 190, 100)
+BordeMarco.Parent = Marco
 
+-- Título
 local Titulo = Instance.new("TextLabel")
-Titulo.Size = UDim2.new(1, 0, 0, 35)
-Titulo.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+Titulo.Size = UDim2.new(1, -20, 0, 28)
+Titulo.Position = UDim2.new(0, 10, 0, 6)
+Titulo.BackgroundTransparency = 1
 Titulo.Font = Enum.Font.GothamBold
-Titulo.Text = "TPWALK BYPASS v2"
+Titulo.Text = "🚀 TPWalk (Bypass)"
 Titulo.TextColor3 = Color3.fromRGB(255, 255, 255)
-Titulo.TextSize = 14
+Titulo.TextSize = 15
+Titulo.TextXAlignment = Enum.TextXAlignment.Left
 Titulo.Parent = Marco
 
--- BOTÓN PRINCIPAL (LOS 3 JUNTOS)
-BtnCombinado = Instance.new("TextButton")
-BtnCombinado.Name = "BtnCombinado"
-BtnCombinado.Size = UDim2.new(0, 220, 0, 40)
-BtnCombinado.Position = UDim2.new(0, 20, 0, 50)
-BtnCombinado.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
-BtnCombinado.Font = Enum.Font.GothamBold
-BtnCombinado.Text = "ACTIVAR BYPASS COMPLETO"
-BtnCombinado.TextColor3 = Color3.fromRGB(255, 255, 255)
-BtnCombinado.TextSize = 12
-BtnCombinado.Parent = Marco
+-- Botón ON/OFF
+local Boton = Instance.new("TextButton")
+Boton.Size = UDim2.new(1, -20, 0, 36)
+Boton.Position = UDim2.new(0, 10, 0, 38)
+Boton.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+Boton.Font = Enum.Font.GothamBold
+Boton.Text = "OFF"
+Boton.TextColor3 = Color3.fromRGB(255, 255, 255)
+Boton.TextSize = 15
+Boton.BorderSizePixel = 0
+Boton.AutoLocalize = false
+Boton.Parent = Marco
+Instance.new("UICorner", Boton).CornerRadius = UDim.new(0, 8)
+local BordeBoton = Instance.new("UIStroke")
+BordeBoton.Thickness = 2
+BordeBoton.Color = Color3.fromRGB(60, 190, 100)
+BordeBoton.Parent = Boton
 
--- SLIDER VELOCIDAD
-local EtiquetaVel = Instance.new("TextLabel")
-EtiquetaVel.Size = UDim2.new(0, 220, 0, 25)
-EtiquetaVel.Position = UDim2.new(0, 20, 0, 110)
-EtiquetaVel.BackgroundTransparency = 1
-EtiquetaVel.Font = Enum.Font.Gotham
-EtiquetaVel.Text = "VELOCIDAD: 0.30"
-EtiquetaVel.TextColor3 = Color3.fromRGB(200, 200, 200)
-EtiquetaVel.TextSize = 11
-EtiquetaVel.Parent = Marco
+-- Label del slider
+local VelLabel = Instance.new("TextLabel")
+VelLabel.Size = UDim2.new(1, -20, 0, 16)
+VelLabel.Position = UDim2.new(0, 10, 0, 78)
+VelLabel.BackgroundTransparency = 1
+VelLabel.Font = Enum.Font.Gotham
+VelLabel.Text = "Velocidad: " .. tostring(TPWalkSpeed)
+VelLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+VelLabel.TextSize = 12
+VelLabel.TextXAlignment = Enum.TextXAlignment.Left
+VelLabel.Parent = Marco
 
-local SliderMarco = Instance.new("Frame")
-SliderMarco.Size = UDim2.new(0, 220, 0, 15)
-SliderMarco.Position = UDim2.new(0, 20, 0, 140)
-SliderMarco.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
-SliderMarco.Parent = Marco
+-- Slider
+local SliderBG = Instance.new("Frame")
+SliderBG.Size = UDim2.new(1, -20, 0, 12)
+SliderBG.Position = UDim2.new(0, 10, 0, 102)
+SliderBG.BackgroundColor3 = Color3.fromRGB(50, 50, 60)
+SliderBG.BorderSizePixel = 0
+SliderBG.Parent = Marco
+Instance.new("UICorner", SliderBG).CornerRadius = UDim.new(1, 0)
 
-local SliderRelleno = Instance.new("Frame")
-SliderRelleno.Size = UDim2.new(0, 66, 1, 0)
-SliderRelleno.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
-SliderRelleno.Parent = SliderMarco
+local SliderFill = Instance.new("Frame")
+SliderFill.Size = UDim2.new(0, 0, 1, 0)
+SliderFill.BackgroundColor3 = Color3.fromRGB(60, 190, 100)
+SliderFill.BorderSizePixel = 0
+SliderFill.Parent = SliderBG
+Instance.new("UICorner", SliderFill).CornerRadius = UDim.new(1, 0)
 
--- TOGGLE BOTÓN FLOTANTE
-local BtnMostrarFlotante = Instance.new("TextButton")
-BtnMostrarFlotante.Size = UDim2.new(0, 220, 0, 30)
-BtnMostrarFlotante.Position = UDim2.new(0, 20, 0, 175)
-BtnMostrarFlotante.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
-BtnMostrarFlotante.Font = Enum.Font.Gotham
-BtnMostrarFlotante.Text = "MOSTRAR BOTÓN FLOTANTE"
-BtnMostrarFlotante.TextColor3 = Color3.fromRGB(255, 255, 255)
-BtnMostrarFlotante.TextSize = 10
-BtnMostrarFlotante.Parent = Marco
+local Knob = Instance.new("Frame")
+Knob.Size = UDim2.new(0, 16, 0, 16)
+Knob.Position = UDim2.new(0, -8, 0.5, -8)
+Knob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Knob.BorderSizePixel = 0
+Knob.Parent = SliderBG
+Instance.new("UICorner", Knob).CornerRadius = UDim.new(1, 0)
 
--- BOTÓN FLOTANTE ARRASTRABLE
-BtnFlotante = Instance.new("TextButton")
-BtnFlotante.Name = "BtnFlotante"
-BtnFlotante.Size = UDim2.new(0, 55, 0, 55)
-BtnFlotante.Position = UDim2.new(0, 320, 0, 80)
-BtnFlotante.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
-BtnFlotante.Font = Enum.Font.GothamBold
-BtnFlotante.Text = "TPW"
-BtnFlotante.TextColor3 = Color3.fromRGB(255, 255, 255)
-BtnFlotante.TextSize = 14
-BtnFlotante.Active = true
-BtnFlotante.Draggable = true
-BtnFlotante.Parent = Gui
+local MIN_V, MAX_V = 0.01, 20
+local arrastrandoSlider = false
 
--- EVENTOS
-BtnCombinado.MouseButton1Click:Connect(function()
-    SetCombinado(not TPWalkEnabled)
+local function AplicarSlider(frac)
+    frac = math.clamp(frac, 0, 1)
+    TPWalkSpeed = math.floor((MIN_V + (MAX_V - MIN_V) * frac) * 100 + 0.5) / 100
+    getgenv().TPWalkSpeed = TPWalkSpeed
+    SliderFill.Size = UDim2.new(frac, 0, 1, 0)
+    Knob.Position = UDim2.new(frac, -8, 0.5, -8)
+    VelLabel.Text = "Velocidad: " .. tostring(TPWalkSpeed)
+end
+AplicarSlider((TPWalkSpeed - MIN_V) / (MAX_V - MIN_V))
+
+local function ActualizarBoton()
+    if TPWalkEnabled then
+        Boton.Text = "ON ✓"
+        Boton.BackgroundColor3 = Color3.fromRGB(60, 190, 100)
+        BordeBoton.Color = Color3.fromRGB(255, 255, 255)
+    else
+        Boton.Text = "OFF"
+        Boton.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+        BordeBoton.Color = Color3.fromRGB(60, 190, 100)
+    end
+end
+ActualizarBoton()
+
+Boton.MouseButton1Click:Connect(function()
+    SetTPWalk(not TPWalkEnabled)
+    ActualizarBoton()
 end)
-BtnFlotante.MouseButton1Click:Connect(function()
-    SetCombinado(not TPWalkEnabled)
-end)
 
-BtnMostrarFlotante.MouseButton1Click:Connect(function()
-    BotonFlotante_Visible = not BotonFlotante_Visible
-    BtnFlotante.Visible = BotonFlotante_Visible
-end)
+-- Arrastre del slider (mouse y táctil)
+local function PosicionSlider(inputX)
+    local absPos = SliderBG.AbsolutePosition.X
+    local absSize = SliderBG.AbsoluteSize.X
+    local frac = (inputX - absPos) / absSize
+    AplicarSlider(frac)
+end
 
--- SLIDER (mouse + touch)
-local ArrastrandoSlider = false
-SliderMarco.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1
-    or input.UserInputType == Enum.UserInputType.Touch then
-        ArrastrandoSlider = true
+SliderBG.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        arrastrandoSlider = true
+        PosicionSlider(input.Position.X)
     end
 end)
+
 UserInputService.InputChanged:Connect(function(input)
-    if ArrastrandoSlider and (input.UserInputType == Enum.UserInputType.MouseMovement
-    or input.UserInputType == Enum.UserInputType.Touch) then
-        local PosX = math.clamp(input.Position.X - SliderMarco.AbsolutePosition.X, 0, SliderMarco.AbsoluteSize.X)
-        SliderRelleno.Size = UDim2.new(0, PosX, 1, 0)
-        Velocidad_TPWalk = math.clamp(PosX / SliderMarco.AbsoluteSize.X * 20, 0.01, 20)
-        EtiquetaVel.Text = "VELOCIDAD: " .. string.format("%.2f", Velocidad_TPWalk)
-    end
-end)
-UserInputService.InputEnded:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1
-    or input.UserInputType == Enum.UserInputType.Touch then
-        ArrastrandoSlider = false
+    if arrastrandoSlider and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        PosicionSlider(input.Position.X)
     end
 end)
 
--- RECARGAR REFERENCIAS AL RESPAWN
-Player.CharacterAdded:Connect(function(NuevoChar)
-    Character = NuevoChar
-    Humanoid = Character:WaitForChild("Humanoid")
-    HumanoidRootPart = Character:WaitForChild("HumanoidRootPart")
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        arrastrandoSlider = false
+    end
 end)
